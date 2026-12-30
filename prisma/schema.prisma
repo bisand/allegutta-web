@@ -1,12 +1,9 @@
 generator client {
   provider = "prisma-client-js"
-  engineType = "library"
-  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
   provider = "sqlite"
-  url      = env("NUXT_DATABASE_URL")
 }
 
 model ath_history {

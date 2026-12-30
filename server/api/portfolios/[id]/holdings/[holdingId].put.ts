@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
 
   // Validation schema
   const updateHoldingSchema = z.object({
-    symbol: z.string().min(1).max(10).trim(),
+    symbol: z.string().trim().min(1).max(50).toUpperCase(),
     isin: z.string().length(12).optional().nullable().transform(val => val?.toUpperCase() || null),
     instrumentName: z.string().optional().nullable(),
     currency: z.string().length(3).default('NOK')
@@ -69,45 +69,26 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    // Update the holding
-    const updatedHolding = await prisma.holdings.update({
-      where: {
-        id: holdingId
-      },
-      data: {
-        symbol: validatedData.symbol,
-        isin: validatedData.isin,
-        currency: validatedData.currency,
-        updatedAt: new Date()
+    const { symbol, isin, currency } = validatedData
+    const updatedHolding = await prisma.$transaction(async (tx) => {
+      // Holdings are rebuilt from transactions, so an edit that skips them is lost at the next recalculation
+      if (symbol !== existingHolding.symbol || isin !== existingHolding.isin) {
+        await tx.transactions.updateMany({
+          where: { portfolioId, symbol: existingHolding.symbol },
+          data: { symbol, isin, updatedAt: new Date() }
+        })
       }
+
+      // Move the price record to the new ISIN unless that ISIN already has one
+      if (isin && existingHolding.isin && isin !== existingHolding.isin && !await tx.market_data.findUnique({ where: { isin } })) {
+        await tx.market_data.updateMany({ where: { isin: existingHolding.isin }, data: { isin, symbol } })
+      }
+
+      return tx.holdings.update({
+        where: { id: holdingId },
+        data: { symbol, isin, currency, updatedAt: new Date() }
+      })
     })
-
-    // If symbol changed, we need to update all related transactions
-    if (validatedData.symbol !== existingHolding.symbol) {
-      await prisma.transactions.updateMany({
-        where: {
-          portfolioId: portfolioId,
-          symbol: existingHolding.symbol
-        },
-        data: {
-          symbol: validatedData.symbol,
-          isin: validatedData.isin,
-          updatedAt: new Date()
-        }
-      })
-    }
-
-    // Update market data if ISIN changed and we have market data
-    if (validatedData.isin && validatedData.isin !== existingHolding.isin) {
-      await prisma.market_data.updateMany({
-        where: {
-          symbol: validatedData.symbol
-        },
-        data: {
-          isin: validatedData.isin
-        }
-      })
-    }
 
     return {
       success: true,

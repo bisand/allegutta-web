@@ -27,7 +27,7 @@
       <!-- Investment Club History -->
       <div class="mb-16">
         <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-6">{{ $t('about.clubHistory') }}</h2>
-        <div class="bg-gradient-to-r from-primary-50 to-blue-50 dark:from-primary-900/20 dark:to-blue-900/20 rounded-lg p-8 mb-8">
+        <div class="bg-linear-to-r from-primary-50 to-blue-50 dark:from-primary-900/20 dark:to-blue-900/20 rounded-lg p-8 mb-8">
           <p class="text-gray-700 dark:text-gray-300 leading-relaxed text-lg">
             {{ $t('about.clubHistoryDesc') }}
           </p>
@@ -35,7 +35,7 @@
         
         <!-- Investment Philosophy & Social Aspect Grid -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-xs border border-gray-200 dark:border-gray-700">
             <div class="flex items-center mb-4">
               <div class="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center mr-4">
                 <ChartBarIcon class="w-5 h-5 text-green-600" />
@@ -49,7 +49,7 @@
             </p>
           </div>
 
-          <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+          <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-xs border border-gray-200 dark:border-gray-700">
             <div class="flex items-center mb-4">
               <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center mr-4">
                 <UsersIcon class="w-5 h-5 text-blue-600" />
@@ -89,7 +89,7 @@
         <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-8">{{ $t('about.keyFeatures') }}</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div class="flex items-start space-x-4">
-            <div class="flex-shrink-0">
+            <div class="shrink-0">
               <div class="w-10 h-10 bg-primary-100 dark:bg-primary-900 rounded-lg flex items-center justify-center">
                 <ChartBarIcon class="w-5 h-5 text-primary-500" />
               </div>
@@ -105,7 +105,7 @@
           </div>
 
           <div class="flex items-start space-x-4">
-            <div class="flex-shrink-0">
+            <div class="shrink-0">
               <div class="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center">
                 <BanknotesIcon class="w-5 h-5 text-green-600" />
               </div>
@@ -121,7 +121,7 @@
           </div>
 
           <div class="flex items-start space-x-4">
-            <div class="flex-shrink-0">
+            <div class="shrink-0">
               <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center">
                 <ShieldCheckIcon class="w-5 h-5 text-blue-600" />
               </div>
@@ -137,7 +137,7 @@
           </div>
 
           <div class="flex items-start space-x-4">
-            <div class="flex-shrink-0">
+            <div class="shrink-0">
               <div class="w-10 h-10 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center">
                 <DevicePhoneMobileIcon class="w-5 h-5 text-purple-600" />
               </div>

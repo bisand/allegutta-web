@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client'
+import prisma from './prisma'
 import { migrateCashNamingConvention } from './cashMigration'
 
 /**
@@ -6,8 +6,6 @@ import { migrateCashNamingConvention } from './cashMigration'
  * Ensures database schema is up to date on application startup
  * No migrations - just checks and updates as needed
  */
-
-let _prisma: PrismaClient | undefined
 
 export async function initializeDatabase() {
   const isProduction = process.env.NODE_ENV === 'production'
@@ -19,10 +17,8 @@ export async function initializeDatabase() {
   }
   
   try {
-    _prisma = new PrismaClient()
-    
     // Test basic connectivity
-    await _prisma.$connect()
+    await prisma.$connect()
     console.log('✅ Database connection established')
     
     // Simple schema verification - try to access each main table
@@ -32,7 +28,7 @@ export async function initializeDatabase() {
     for (const table of tables) {
       try {
         // @ts-expect-error - We're testing table existence
-        await _prisma[table].findFirst()
+        await prisma[table].findFirst()
         console.log(`✅ Table '${table}' is accessible`)
       } catch (error) {
         const err = error as { code?: string; message?: string }
@@ -60,13 +56,13 @@ export async function initializeDatabase() {
     
     // Run data migrations after schema verification
     try {
-      await migrateCashNamingConvention(_prisma)
+      await migrateCashNamingConvention(prisma)
     } catch (migrationError) {
       console.error('⚠️  Data migration warning:', migrationError)
       // Don't fail startup for migration issues - just log them
     }
     
-    return _prisma
+    return prisma
     
   } catch (error) {
     const err = error as { message?: string }
@@ -88,17 +84,4 @@ export async function initializeDatabase() {
     
     throw error
   }
-}
-
-export async function closeDatabaseConnection() {
-  if (_prisma) {
-    await _prisma.$disconnect()
-  }
-}
-
-export function getPrismaClient() {
-  if (!_prisma) {
-    throw new Error('Database not initialized. Call initializeDatabase() first.')
-  }
-  return _prisma
 }

@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { cashImpact } from '../shared/utils/transactions.ts'
+import { summarizePortfolio } from '../shared/utils/portfolioSummary.ts'
+
+test('fees reduce cash on both buys and sells', () => {
+  assert.equal(cashImpact('BUY', 10, 100, 29), -1029)
+  assert.equal(cashImpact('SELL', 10, 100, 29), 971)
+})
+
+test('cash types follow their direction whatever sign the quantity has', () => {
+  assert.equal(cashImpact('WITHDRAWAL', -500, 1), -500)
+  assert.equal(cashImpact('WITHDRAWAL', 500, 1), -500)
+  assert.equal(cashImpact('DIVIDEND', 500, 1), 500)
+  assert.equal(cashImpact('SALDO_ADJUSTMENT', -27.5, 1), -27.5)
+})
+
+test('share movements do not touch cash', () => {
+  for (const type of ['EXCHANGE_IN', 'EXCHANGE_OUT', 'SPIN_OFF_IN', 'TRANSFER_IN', 'RIGHTS_ALLOCATION']) {
+    assert.equal(cashImpact(type, 100, 5), 0)
+  }
+})
+
+test('the summary adds up and separates payouts from deposits', () => {
+  // 1000 in, buy 10 @ 50, sell 5 @ 60, 20 dividend, 10 premium payout booked on the share
+  const s = summarizePortfolio(
+    [{ quantity: 5, avgPrice: 50, currentPrice: 55, regularMarketChange: 5 }],
+    1000 - 500 + 300 + 20 + 10,
+    [
+      { type: 'DEPOSIT', symbol: 'CASH', amount: 1000 },
+      { type: 'DIVIDEND', symbol: 'CASH', amount: 20 },
+      { type: 'DEPOSIT', symbol: 'ABC', amount: 10 },
+      { type: 'BUY', symbol: 'ABC', amount: -500 },
+      { type: 'SELL', symbol: 'ABC', amount: 300 }
+    ]
+  )
+  assert.equal(s.totalValue, 1105)
+  assert.equal(s.netDeposits, 1000)
+  assert.equal(s.dividends, 30)
+  assert.equal(s.unrealised, 25)
+  assert.equal(s.realised, 50)
+  assert.equal(s.totalReturn, 105)
+  assert.equal(s.dailyChangeValue, 25)
+  assert.equal(s.dailyChangePercentage, 10) // 250 -> 275
+})

@@ -53,7 +53,7 @@
           <p class="text-gray-600 dark:text-gray-400 mb-6">
             There are no portfolios to display at the moment.
           </p>
-          <div v-if="portfolioStore.canManagePortfolios" class="space-y-4">
+          <div v-if="canManagePortfolios" class="space-y-4">
             <p class="text-sm text-gray-500 dark:text-gray-400">
               As an admin, you can create portfolios for users to view.
             </p>
@@ -76,6 +76,7 @@ import {
 } from '@heroicons/vue/24/outline'
 
 const portfolioStore = usePortfolioStore()
+const { canManagePortfolios } = useAuthorization()
 
 // Initialize portfolios (both public and user portfolios if authenticated) - only if not already initialized
 onMounted(async () => {

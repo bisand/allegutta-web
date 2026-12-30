@@ -1,14 +1,12 @@
 import { MarketDataWorkerV2 } from '~~/server/lib/marketDataWorkerV2'
-import { PrismaClient } from '@prisma/client'
+import prisma from '~~/server/lib/prisma'
 
 export default defineEventHandler(async (_event) => {
   try {
-    const prisma = new PrismaClient()
     const worker = new MarketDataWorkerV2(prisma)
 
     console.log('Testing new MarketData structure...')
     await worker.updateAllMarketData()
-    await prisma.$disconnect()
 
     return {
       success: true,

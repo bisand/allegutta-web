@@ -22,9 +22,8 @@ export default defineEventHandler(async (event) => {
       where: {
         portfolioId: portfolioId
       },
-      orderBy: {
-        date: 'desc'
-      }
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      take: Number(getQuery(event).limit) || undefined
     })
 
     return {

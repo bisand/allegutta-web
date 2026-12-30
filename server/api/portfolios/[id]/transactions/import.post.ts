@@ -27,38 +27,6 @@ interface TransactionData {
   saldo?: number | null
 }
 
-function parseCSVLine(line: string): string[] {
-  const result: string[] = []
-  let current = ''
-  let inQuotes = false
-  let i = 0
-
-  while (i < line.length) {
-    const char = line[i]
-
-    if (char === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        // Handle escaped quotes
-        current += '"'
-        i += 2
-      } else {
-        inQuotes = !inQuotes
-        i++
-      }
-    } else if (char === '\t' && !inQuotes) {
-      result.push(current.trim())
-      current = ''
-      i++
-    } else {
-      current += char
-      i++
-    }
-  }
-
-  result.push(current.trim())
-  return result
-}
-
 function mapTransactionType(norwegianType: string): string | null {
   const typeMap: { [key: string]: string } = {
     'KJØPT': 'BUY',
@@ -243,36 +211,6 @@ export default defineEventHandler(async (event) => {
         // Keep exchange transactions as their original types - don't convert to BUY/SELL
         // The holdings calculation will handle the cash flow appropriately
 
-        // Check if transaction already exists
-        // For cash transactions, we need to check the actual values we'll store
-        let checkQuantity, checkPrice
-        if (symbol === 'CASH') {
-          checkQuantity = Math.abs(parseNorwegianNumber(csvRow.Beløp) || 0)
-          checkPrice = 1.0
-          if (['WITHDRAWAL'].includes(transactionType)) {
-            checkQuantity = -checkQuantity
-          }
-        } else {
-          checkQuantity = parseNorwegianNumber(csvRow.Antall)
-          checkPrice = parseNorwegianNumber(csvRow.Kurs)
-        }
-
-        const existingTransaction = await prisma.transactions.findFirst({
-          where: {
-            portfolioId: portfolioId,
-            symbol: symbol,
-            date: parseNorwegianDate(csvRow.Bokføringsdag),
-            quantity: checkQuantity,
-            price: checkPrice,
-            notes: csvRow.Transaksjonstekst
-          }
-        })
-
-        if (existingTransaction) {
-          skippedCount++
-          continue // Skip duplicate transactions
-        }
-
         const quantity = parseNorwegianNumber(csvRow.Antall)
         const price = parseNorwegianNumber(csvRow.Kurs)
         const amount = parseNorwegianNumber(csvRow.Beløp) // Cash amount from Beløp column
@@ -308,6 +246,24 @@ export default defineEventHandler(async (event) => {
             errors.push(`Line ${lineNumber}: Invalid quantity or price for ${transactionType} transaction`)
             continue
           }
+        }
+
+        // Compare with the values we store, so re-importing a file never duplicates rows
+        const existingTransaction = await prisma.transactions.findFirst({
+          where: {
+            portfolioId: portfolioId,
+            symbol: symbol,
+            type: transactionType,
+            date: parseNorwegianDate(csvRow.Bokføringsdag),
+            quantity: finalQuantity,
+            price: finalPrice,
+            notes: notesOriginal
+          }
+        })
+
+        if (existingTransaction) {
+          skippedCount++
+          continue // Skip duplicate transactions
         }
 
         // Extract ISIN if available
@@ -365,7 +321,13 @@ export default defineEventHandler(async (event) => {
     if (transactions.length > 0) {
       console.log(`📊 Processing ${transactions.length} transactions with saldo validation...`)
 
-      let expectedSaldo = 0  // Track expected running saldo
+      // Continue from what is already booked up to and including the first imported day
+      const firstDate = Math.min(...transactions.map(t => t.date.getTime()))
+      const booked = await prisma.transactions.aggregate({
+        where: { portfolioId, date: { lt: new Date(firstDate + 24 * 60 * 60 * 1000) } },
+        _sum: { amount: true }
+      })
+      let expectedSaldo = booked._sum.amount ?? 0
 
       for (const transactionData of transactions) {
         // Create the transaction
@@ -399,7 +361,7 @@ export default defineEventHandler(async (event) => {
             const adjustmentPrice = 1.0
             const adjustmentTransaction = await prisma.transactions.create({
               data: {
-                id: `txn-${portfolioId}-${Date.now()}`, // Unique ID for transaction
+                id: `txn-${portfolioId}-${crypto.randomUUID()}`,
                 portfolioId: portfolioId,
                 symbol: cashSymbol,
                 type: 'SALDO_ADJUSTMENT',

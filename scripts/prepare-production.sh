@@ -32,7 +32,7 @@ else
     echo "🔄 Creating initial migration from current schema..."
 
     # Create initial migration
-    if npx prisma migrate dev --name init --skip-generate; then
+    if npx prisma migrate dev --name init; then
         echo "✅ Initial migration created successfully"
     else
         echo "❌ Failed to create initial migration"

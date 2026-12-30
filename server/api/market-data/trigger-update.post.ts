@@ -1,19 +1,17 @@
 import { defineEventHandler, readBody } from 'h3'
 import { MarketDataWorkerV2 } from '~~/server/lib/marketDataWorkerV2'
-import { PrismaClient } from '@prisma/client'
+import prisma from '~~/server/lib/prisma'
 
 export default defineEventHandler(async (event) => {
   try {
     const body = await readBody(event)
     const portfolioId = body?.portfolioId
 
-    const prisma = new PrismaClient()
     const worker = new MarketDataWorkerV2(prisma)
 
     if (portfolioId) {
       console.log(`Manually triggering market data update for portfolio: ${portfolioId}`)
       await worker.updateAllMarketData()
-      await prisma.$disconnect()
 
       return {
         success: true,
@@ -22,7 +20,6 @@ export default defineEventHandler(async (event) => {
     } else {
       console.log('Manually triggering market data update for all holdings')
       await worker.updateAllMarketData()
-      await prisma.$disconnect()
 
       return {
         success: true,

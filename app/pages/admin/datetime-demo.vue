@@ -28,7 +28,7 @@
             :show-formatted-preview="true"
           />
           
-          <div v-if="dateValue" class="mt-4 p-3 bg-gray-50 dark:bg-gray-700 rounded">
+          <div v-if="dateValue" class="mt-4 p-3 bg-gray-50 dark:bg-gray-700 rounded-sm">
             <h3 class="font-medium text-gray-900 dark:text-white mb-2">Raw Value (ISO):</h3>
             <code class="text-sm text-gray-600 dark:text-gray-300">{{ dateValue }}</code>
             
@@ -53,7 +53,7 @@
             :show-formatted-preview="true"
           />
           
-          <div v-if="dateTimeValue" class="mt-4 p-3 bg-gray-50 dark:bg-gray-700 rounded">
+          <div v-if="dateTimeValue" class="mt-4 p-3 bg-gray-50 dark:bg-gray-700 rounded-sm">
             <h3 class="font-medium text-gray-900 dark:text-white mb-2">Raw Value (ISO):</h3>
             <code class="text-sm text-gray-600 dark:text-gray-300">{{ dateTimeValue }}</code>
             
@@ -78,7 +78,7 @@
             :show-formatted-preview="true"
           />
           
-          <div v-if="timeValue" class="mt-4 p-3 bg-gray-50 dark:bg-gray-700 rounded">
+          <div v-if="timeValue" class="mt-4 p-3 bg-gray-50 dark:bg-gray-700 rounded-sm">
             <h3 class="font-medium text-gray-900 dark:text-white mb-2">Raw Value (ISO):</h3>
             <code class="text-sm text-gray-600 dark:text-gray-300">{{ timeValue }}</code>
             
@@ -136,7 +136,7 @@
         </div>
         
         <!-- Test various locale scenarios -->
-        <div class="mt-4 p-4 bg-white dark:bg-gray-800 rounded border">
+        <div class="mt-4 p-4 bg-white dark:bg-gray-800 rounded-sm border">
           <h3 class="font-medium text-gray-900 dark:text-white mb-2">Format Comparison Test:</h3>
           <div class="text-sm space-y-1">
             <div class="grid grid-cols-3 gap-2 font-medium text-gray-600 dark:text-gray-400">

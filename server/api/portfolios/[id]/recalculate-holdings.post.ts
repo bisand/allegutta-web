@@ -1,6 +1,7 @@
 import prisma from '../../../lib/prisma'
 import { updateCashBalance, updateSecurityHoldings } from '../../../lib/portfolioCalculations'
 import { updatePortfolioAth } from '../../../lib/athTracker'
+import { getPortfolioSummary } from '../../../lib/holdings'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -57,19 +58,8 @@ export default defineEventHandler(async (event) => {
       }
     })
 
-    // Calculate current portfolio value for ATH tracking
-    let currentMarketValue = 0
-    for (const holding of allHoldings) {
-      // Get current market price or use average price as fallback
-      const marketData = await prisma.market_data.findFirst({
-        where: { symbol: holding.symbol }
-      })
-      const currentPrice = marketData?.currentPrice || holding.avgPrice
-      currentMarketValue += holding.quantity * currentPrice
-    }
-
-    // Calculate total portfolio value (market value + cash balance)
-    const currentTotalValue = currentMarketValue + (portfolio?.cashBalance || 0)
+    const { summary } = await getPortfolioSummary(portfolioId, portfolio?.cashBalance || 0)
+    const currentTotalValue = summary.totalValue
 
     // Update ATH if current value exceeds previous high
     const athData = await updatePortfolioAth(portfolioId, currentTotalValue)

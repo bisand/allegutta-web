@@ -31,54 +31,19 @@ A comprehensive manual GAV override system has been implemented with the followi
 
 ### 3. Admin Interface
 
-**New Admin Page (`/admin/holdings`):**
-- Portfolio selector to choose which portfolio to manage
-- Holdings table showing calculated vs manual GAV
-- Visual indicators for holdings using manual GAV
-- Edit/Remove buttons for manual GAV management
-- Navigation integration with existing admin system
-
-**Holdings Management Features:**
-- Set manual GAV with required reason/justification
-- Edit existing manual GAV values
-- Remove manual GAV to restore calculated values
-- Visual indicators (badges) showing manual vs calculated status
-- Tooltip information showing reasons for manual overrides
-
-### 4. User Interface Components
-
-**Modal Component (`EditManualGavModal.vue`):**
-- Form to set/edit manual GAV values
-- Required reason field with character limit (500 chars)
-- Toggle to enable/disable manual GAV
-- Validation ensuring both price and reason are provided
-- Clear feedback on current vs manual GAV values
-
-**Holdings Table Updates:**
-- Visual indicators for holdings using manual GAV
-- "Manual" badge displayed next to GAV values that are manually set
-- Preserved existing functionality while adding GAV status visibility
+The holdings tab of the portfolio editor (`/admin/portfolios/[id]?tab=holdings`) lists every holding with its GAV. Manually set values are marked "manuell". Selecting a holding opens `HoldingSheet.vue`, where name, ticker, ISIN, Yahoo ticker and GAV are edited together.
 
 ## Usage Workflow
 
-### Setting Manual GAV:
-1. Go to `/admin/holdings`
-2. Select the portfolio from dropdown
-3. Find the holding that needs manual GAV
-4. Click "Set Manual GAV" button
-5. Enter the correct GAV value
-6. Provide a detailed reason (required)
-7. Save the changes
+### Setting or editing manual GAV:
+1. Open the portfolio in the editor and choose the holdings tab
+2. Select the holding
+3. Choose "Settes manuelt" and enter the GAV and a reason (at least 10 characters)
+4. Save
 
-### Editing Manual GAV:
-1. Click "Edit" button on holdings with manual GAV
-2. Modify the GAV value or reason
-3. Save changes
-
-### Removing Manual GAV:
-1. Click "Remove" button to restore calculated GAV
-2. Confirm the action
-3. System automatically recalculates GAV from transactions
+### Removing manual GAV:
+1. Select the holding
+2. Choose "Regnes ut fra transaksjonene" and save. The GAV is recalculated from the transactions
 
 ## Data Integrity Features
 

@@ -1,4 +1,5 @@
 import prisma from '../../../lib/prisma'
+import { getHoldingsWithMarketData } from '../../../lib/holdings'
 
 // GET /api/portfolios/[id]/holdings - Get portfolio holdings
 export default defineEventHandler(async (event) => {
@@ -18,49 +19,7 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    const holdings = await prisma.holdings.findMany({
-      where: {
-        portfolioId: portfolioId
-      },
-      orderBy: {
-        symbol: 'asc'
-      }
-    })
-
-    // Manually join with market data since Prisma doesn't support direct relations
-    const holdingsWithMarketData = await Promise.all(
-      holdings.map(async (holding: { id: string; portfolioId: string; symbol: string; isin: string | null; quantity: number; avgPrice: number; currency: string; createdAt: Date; updatedAt: Date }) => {
-        let marketData = null
-
-        // Try to find market data by ISIN first, then by symbol
-        if (holding.isin) {
-          marketData = await prisma.market_data.findUnique({
-            where: { isin: holding.isin }
-          })
-        }
-
-        // If no market data found by ISIN, try by symbol
-        if (!marketData) {
-          marketData = await prisma.market_data.findFirst({
-            where: { symbol: holding.symbol }
-          })
-        }
-
-        return {
-          ...holding,
-          currentPrice: marketData?.currentPrice ?? null,
-          regularMarketChange: marketData?.regularMarketChange ?? null,
-          regularMarketChangePercent: marketData?.regularMarketChangePercent ?? null,
-          regularMarketPreviousClose: marketData?.regularMarketPreviousClose ?? null,
-          regularMarketTime: marketData?.regularMarketTime ?? null,
-          regularMarketVolume: marketData?.regularMarketVolume ?? null,
-          lastUpdated: marketData?.lastUpdated ?? null,
-          // Include instrument name and Yahoo symbol
-          instrumentName: marketData?.longName || marketData?.shortName || null,
-          symbolYahoo: marketData?.symbolYahoo || null
-        }
-      })
-    )
+    const holdings = await getHoldingsWithMarketData(portfolio.id)
 
     return {
       success: true,
@@ -70,7 +29,7 @@ export default defineEventHandler(async (event) => {
           name: portfolio.name,
           cashBalance: portfolio.cashBalance || 0
         },
-        holdings: holdingsWithMarketData
+        holdings
       }
     }
   } catch (error) {

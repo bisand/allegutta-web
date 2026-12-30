@@ -76,7 +76,7 @@ export async function updateCashBalance(portfolioId: string): Promise<void> {
   // Update the portfolio's cash balance
   await prisma.portfolios.update({
     where: { id: portfolioId },
-    data: { cashBalance }
+    data: { cashBalance, updatedAt: new Date() } // updatedAt is what open pages poll for changes
   })
 
   console.log(`✅ Updated portfolio cash balance to: ${cashBalance.toFixed(2)} NOK`)
@@ -813,7 +813,7 @@ async function updateSecurityHoldingsStandard(portfolioId: string, symbol: strin
         // Preserve existing manual GAV fields - don't overwrite them
       },
       create: {
-        id: `${portfolioId}_${symbol}`,
+        id: crypto.randomUUID(), // not derived from the symbol, which can be renamed
         portfolioId: portfolioId,
         symbol: symbol,
         isin: isin,
