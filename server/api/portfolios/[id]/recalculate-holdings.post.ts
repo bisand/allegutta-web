@@ -1,10 +1,13 @@
 import { and, asc, eq, ne } from 'drizzle-orm'
 import db, { tables } from '../../../lib/db'
+import { getRequiredAuth } from '../../../lib/auth'
 import { updateCashBalance, updateSecurityHoldings } from '../../../lib/portfolioCalculations'
 import { updatePortfolioAth } from '../../../lib/athTracker'
 import { getPortfolioSummary } from '../../../lib/holdings'
 
 export default defineEventHandler(async (event) => {
+  const { dbUser } = await getRequiredAuth(event)
+
   try {
     // Get portfolio ID from URL
     const portfolioId = getRouterParam(event, 'id')
@@ -13,6 +16,18 @@ export default defineEventHandler(async (event) => {
       throw createError({
         statusCode: 400,
         statusMessage: 'Portfolio ID is required'
+      })
+    }
+
+    // Verify portfolio belongs to user
+    const owned = db.select().from(tables.portfolios)
+      .where(and(eq(tables.portfolios.id, portfolioId), eq(tables.portfolios.userId, dbUser.id)))
+      .get()
+
+    if (!owned) {
+      throw createError({
+        statusCode: 404,
+        statusMessage: 'Portfolio not found'
       })
     }
 
@@ -66,6 +81,9 @@ export default defineEventHandler(async (event) => {
     }
 
   } catch (error) {
+    if (error && typeof error === 'object' && 'statusCode' in error) {
+      throw error
+    }
     console.error('Holdings recalculation error:', error)
     throw createError({
       statusCode: 500,

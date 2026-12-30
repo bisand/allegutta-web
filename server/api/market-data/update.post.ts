@@ -1,6 +1,9 @@
+import { getRequiredAuth } from '../../lib/auth'
 import { getMarketDataWorker } from '../../lib/globalMarketDataWorker'
 
 export default defineEventHandler(async (event) => {
+  await getRequiredAuth(event)
+
   try {
     console.log('Market data update endpoint called')
 
