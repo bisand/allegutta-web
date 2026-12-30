@@ -5,16 +5,8 @@
 export const useDateTime = () => {
   const { locale } = useI18n()
   
-  // Get the actual browser locale, not just the i18n locale
-  const getBrowserLocale = (): string => {
-    // First try navigator.language (most accurate)
-    if (typeof navigator !== 'undefined' && navigator.language) {
-      return navigator.language
-    }
-    
-    // Fallback to i18n locale, then default
-    return locale.value || 'no-NO'
-  }
+  // Follow the site language, so server and browser render the same text
+  const getBrowserLocale = (): string => locale.value === 'en' ? 'en-US' : 'nb-NO'
   
   /**
    * Formats a date with locale-specific formatting using browser's actual locale
@@ -65,8 +57,7 @@ export const useDateTime = () => {
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-      // Don't force timezone, let browser decide
-      timeZone: undefined
+      timeZone: 'Europe/Oslo' // Oslo Børs time, also on a server running in UTC
     }
     
     try {

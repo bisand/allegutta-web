@@ -1,3 +1,5 @@
+import tailwindcss from '@tailwindcss/vite'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: 'latest',
@@ -11,7 +13,6 @@ export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
     '@nuxt/image',
-    '@nuxtjs/tailwindcss',
     '@nuxtjs/color-mode',
     '@vueuse/nuxt',
     '@pinia/nuxt',
@@ -20,16 +21,15 @@ export default defineNuxtConfig({
     '@vite-pwa/nuxt'
   ],
 
-  tailwindcss: {
-    exposeConfig: true,
-    viewer: true,
+  vite: {
+    plugins: [tailwindcss()]
   },
 
   // Vite PWA configuration
   pwa: {
     registerType: 'autoUpdate',
-    workbox: {
-      navigateFallback: '/',
+    generateSW: {
+      navigateFallback: null, // pages are rendered by the server; a fallback that isn't precached stops the service worker from starting
       globPatterns: ['**/*.{js,css,html,png,jpg,jpeg,svg,ico,woff2}'],
       runtimeCaching: [{
         urlPattern: /^\/api\//,

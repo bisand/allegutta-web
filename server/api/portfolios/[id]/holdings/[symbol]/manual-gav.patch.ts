@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   const { dbUser } = await getRequiredAuth(event)
 
   const portfolioId = getRouterParam(event, 'id')
-  const symbol = getRouterParam(event, 'symbol')
+  const symbol = getRouterParam(event, 'symbol', { decode: true })
 
   if (!portfolioId || !symbol) {
     throw createError({
@@ -135,6 +135,9 @@ export default defineEventHandler(async (event) => {
         : `Manual GAV disabled for ${symbol}, recalculated from transactions`
     }
   } catch (error) {
+    if (error && typeof error === 'object' && 'statusCode' in error) {
+      throw error
+    }
     console.error('Error updating manual GAV:', error)
     throw createError({
       statusCode: 500,

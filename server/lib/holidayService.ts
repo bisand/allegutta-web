@@ -128,8 +128,8 @@ export async function getNorwegianHolidays(year: number): Promise<Holiday[]> {
         return cached.holidays
     }
 
-    let holidays: Holiday[] = []
-    let source = ''
+    let holidays: Holiday[]
+    let source: string
 
     try {
         // Primary: Try API first (most up-to-date)

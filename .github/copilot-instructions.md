@@ -65,10 +65,9 @@ curl -X POST localhost:3000/api/market-data/update    # Manual price update
 
 ### Adding New Transaction Types
 
-1. Update `TransactionType` enum in `prisma/schema.prisma`
-2. Run `npx prisma db push && npx prisma generate`
-3. Update calculation logic in `server/lib/portfolioCalculations.ts`
-4. Add UI handling in `app/components/Portfolio/AddTransactionModal.vue`
+1. Add the type and its effect on cash in `shared/utils/transactions.ts`, with a case in `test/portfolio.test.ts`
+2. Update calculation logic in `server/lib/portfolioCalculations.ts`
+3. Add its name under `transaction.types` in both files in `i18n/locales/`
 
 ### Authentication Context
 

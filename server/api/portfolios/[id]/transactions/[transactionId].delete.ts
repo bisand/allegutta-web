@@ -64,6 +64,9 @@ export default defineEventHandler(async (event) => {
 
     return { success: true }
   } catch (error) {
+    if (error && typeof error === 'object' && 'statusCode' in error) {
+      throw error
+    }
     console.error('Error deleting transaction:', error)
     throw createError({
       statusCode: 500,

@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
 
   // Validation schema
   const updateMarketDataSchema = z.object({
-    symbol: z.string().min(1).max(10).trim(),
+    symbol: z.string().trim().min(1).max(50),
     symbolYahoo: z.string().min(1).max(20).trim().optional().nullable(),
     longName: z.string().optional().nullable(),
     shortName: z.string().optional().nullable(),

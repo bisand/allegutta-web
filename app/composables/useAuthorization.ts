@@ -33,8 +33,8 @@ export const useAuthorization = () => {
     try {
       authState.value.loading = true
 
-      // Use $fetch for better performance and error handling
-      const user = await $fetch<AuthUser | null>('/api/auth/me').catch(() => null)
+      // Forwards the login cookie when rendering on the server, so opening an editor link directly works
+      const user = await useRequestFetch()<AuthUser | null>('/api/auth/me').catch(() => null)
 
       if (user) {
         authState.value.user = user

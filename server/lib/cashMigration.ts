@@ -99,7 +99,7 @@ export async function migrateCashNamingConvention(prisma: PrismaClient): Promise
     
   } catch (error) {
     console.error('❌ CASH naming convention migration failed:', error)
-    throw new Error(`Migration failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    throw new Error(`Migration failed: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error })
   }
 }
 

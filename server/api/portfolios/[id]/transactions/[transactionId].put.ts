@@ -1,5 +1,6 @@
 import prisma from '../../../../lib/prisma'
 import { getRequiredAuth } from '../../../../lib/auth'
+import { parseTransaction } from '../../../../lib/transactionInput'
 import { updateCashBalance, updateSecurityHoldings } from '../../../../lib/portfolioCalculations'
 
 // PUT /api/portfolios/[id]/transactions/[transactionId] - Update transaction
@@ -48,26 +49,24 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // Update transaction
+    const { amount: previousAmount, ...previous } = existingTransaction
+    const input = parseTransaction({ ...previous, ...body })
+
+    // Keep the broker's exact amount when nothing that affects it was edited
+    const sameMoney = (['type', 'quantity', 'price', 'fees'] as const).every(key => input[key] === previous[key])
+    if (body.amount === undefined && previousAmount !== null && sameMoney) {
+      input.amount = previousAmount
+    }
+
     const transaction = await prisma.transactions.update({
       where: {
         id: transactionId
       },
-      data: {
-        symbol: body.symbol?.toUpperCase(),
-        type: body.type,
-        quantity: body.quantity ? parseFloat(body.quantity.toString()) : undefined,
-        price: body.price ? parseFloat(body.price.toString()) : undefined,
-        fees: body.fees !== undefined ? parseFloat(body.fees.toString()) : undefined,
-        currency: body.currency || portfolio.currency || 'NOK',
-        date: body.date ? new Date(body.date) : undefined,
-        notes: body.notes,
-        saldo: body.saldo ? parseFloat(body.saldo.toString()) : undefined  // Update saldo if provided
-      }
+      data: { ...input, updatedAt: new Date() }
     })
 
     // Recalculate holdings for the old symbol (if changed) - securities only
-    if (body.symbol && existingTransaction.symbol !== body.symbol.toUpperCase()) {
+    if (existingTransaction.symbol !== transaction.symbol) {
       if (existingTransaction.symbol !== 'CASH') {
         await updateSecurityHoldings(portfolioId, existingTransaction.symbol)
       }
@@ -85,6 +84,9 @@ export default defineEventHandler(async (event) => {
       data: transaction
     }
   } catch (error) {
+    if (error && typeof error === 'object' && 'statusCode' in error) {
+      throw error
+    }
     console.error('Error updating transaction:', error)
     throw createError({
       statusCode: 500,

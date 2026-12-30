@@ -1,315 +1,189 @@
 <template>
-  <div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-8">
-    <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
-      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ $t('portfolioPage.holdingsTable') }}</h3>
-      <div v-if="loadingHoldings" class="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-500" />
-    </div>
-
-    <div v-if="sortedHoldings && sortedHoldings.length > 0">
-      <!-- Mobile: Sort Dropdown -->
-      <div class="md:hidden px-6 py-3 border-b border-gray-200 dark:border-gray-700">
-        <select
-          class="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-          :value="currentMobileSortKey" @change="handleMobileSortChange">
-          <option value="marketValue-desc">{{ $t('portfolioPage.sortBy.marketValueHighToLow') }}</option>
-          <option value="marketValue-asc">{{ $t('portfolioPage.sortBy.marketValueLowToHigh') }}</option>
-          <option value="gainLoss-desc">{{ $t('portfolioPage.sortBy.gainLossBestFirst') }}</option>
-          <option value="gainLoss-asc">{{ $t('portfolioPage.sortBy.gainLossWorstFirst') }}</option>
-          <option value="todayChange-desc">{{ $t('portfolioPage.sortBy.todayChangeBestFirst') }}</option>
-          <option value="todayChange-asc">{{ $t('portfolioPage.sortBy.todayChangeWorstFirst') }}</option>
-          <option value="symbol-asc">{{ $t('portfolioPage.sortBy.symbolAZ') }}</option>
-          <option value="symbol-desc">{{ $t('portfolioPage.sortBy.symbolZA') }}</option>
-          <option value="quantity-desc">{{ $t('portfolioPage.sortBy.quantityHighToLow') }}</option>
-          <option value="quantity-asc">{{ $t('portfolioPage.sortBy.quantityLowToHigh') }}</option>
-          <option value="currentPrice-desc">{{ $t('portfolioPage.sortBy.priceHighToLow') }}</option>
-          <option value="currentPrice-asc">{{ $t('portfolioPage.sortBy.priceLowToHigh') }}</option>
-          <option value="avgPrice-desc">{{ $t('portfolioPage.sortBy.avgPriceHighToLow') }}</option>
-          <option value="avgPrice-asc">{{ $t('portfolioPage.sortBy.avgPriceLowToHigh') }}</option>
+  <section class="panel" aria-labelledby="holdings-heading">
+    <div class="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6">
+      <h2 id="holdings-heading" class="text-lg font-semibold text-gray-900 dark:text-white">{{ $t('portfolioPage.holdings') }}</h2>
+      <label class="lg:hidden">
+        <span class="sr-only">{{ $t('portfolioPage.sortLabel') }}</span>
+        <select v-model="mobileSort" class="field pr-10 text-sm">
+          <option v-for="(option, key) in mobileSorts" :key="key" :value="key">{{ $t(`portfolioPage.sortBy.${key}`) }}</option>
         </select>
-      </div>
-
-      <!-- Desktop: Table Header (hidden on mobile) -->
-      <div
-        class="hidden md:grid md:grid-cols-7 lg:grid-cols-8 gap-4 px-6 py-3 bg-gray-50 dark:bg-gray-900 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-        <button class="text-left hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none" @click="handleSort?.('symbol')">
-          <span class="flex items-center space-x-1">
-            <span>{{ $t('portfolioPage.symbol') }}</span>
-            <component :is="getSortIcon?.('symbol')" v-if="getSortIcon" class="w-4 h-4" />
-          </span>
-        </button>
-        <button class="text-right hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none" @click="handleSort?.('quantity')">
-          <span class="flex items-center justify-end space-x-1">
-            <component :is="getSortIcon?.('quantity')" v-if="getSortIcon" class="w-4 h-4" />
-            <span>{{ $t('portfolioPage.quantity') }}</span>
-          </span>
-        </button>
-        <button class="text-right hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none" @click="handleSort?.('avgPrice')">
-          <span class="flex items-center justify-end space-x-1">
-            <component :is="getSortIcon?.('avgPrice')" v-if="getSortIcon" class="w-4 h-4" />
-            <span>{{ $t('portfolioPage.avgPrice') }}</span>
-          </span>
-        </button>
-        <button class="hidden lg:block text-right hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none" @click="handleSort?.('cost')">
-          <span class="flex items-center justify-end space-x-1">
-            <component :is="getSortIcon?.('cost')" v-if="getSortIcon" class="w-4 h-4" />
-            <span>{{ $t('portfolioPage.cost') }}</span>
-          </span>
-        </button>
-        <button class="text-right hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none" @click="handleSort?.('currentPrice')">
-          <span class="flex items-center justify-end space-x-1">
-            <component :is="getSortIcon?.('currentPrice')" v-if="getSortIcon" class="w-4 h-4" />
-            <span>{{ $t('portfolioPage.currentPrice') }}</span>
-          </span>
-        </button>
-        <button class="text-right hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none" @click="handleSort?.('todayChange')">
-          <span class="flex items-center justify-end space-x-1">
-            <component :is="getSortIcon?.('todayChange')" v-if="getSortIcon" class="w-4 h-4" />
-            <span>{{ $t('portfolioPage.todayChange') }}</span>
-          </span>
-        </button>
-        <button class="text-right hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none" @click="handleSort?.('marketValue')">
-          <span class="flex items-center justify-end space-x-1">
-            <component :is="getSortIcon?.('marketValue')" v-if="getSortIcon" class="w-4 h-4" />
-            <span>{{ $t('portfolioPage.marketValue') }}</span>
-          </span>
-        </button>
-        <button class="text-right hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none" @click="handleSort?.('gainLoss')">
-          <span class="flex items-center justify-end space-x-1">
-            <component :is="getSortIcon?.('gainLoss')" v-if="getSortIcon" class="w-4 h-4" />
-            <span>{{ $t('portfolioPage.gainLoss') }}</span>
-          </span>
-        </button>
-      </div>
-
-      <!-- Holdings List -->
-      <div class="divide-y divide-gray-200 dark:divide-gray-700">
-        <div v-for="holding in sortedHoldings" :key="holding.id" class="p-4 md:p-6">
-          <!-- Mobile: Compact Table-like Layout -->
-          <div class="md:hidden">
-            <!-- Symbol/Name and Market Value -->
-            <div class="mb-3 flex justify-between items-start">
-              <div class="flex-1">
-                <div class="text-base font-semibold text-gray-900 dark:text-white">
-                  {{ holding.symbol }}
-                </div>
-                <div v-if="holding.instrumentName" class="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-1">
-                  {{ holding.instrumentName }}
-                </div>
-              </div>
-              <div class="text-right ml-4">
-                <div class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ $t('portfolioPage.marketValue') }}</div>
-                <div class="text-base font-medium text-gray-900 dark:text-white">
-                  {{ formatCurrency?.((holding.quantity ?? 0) * (holding.currentPrice ?? holding.avgPrice ?? 0), { decimals: 0 }) ?? ((holding.quantity ?? 0) *
-                    (holding.currentPrice ?? holding.avgPrice ?? 0)) }}
-                </div>
-              </div>
-            </div>
-
-            <!-- All data in compact 3-column grid layout -->
-            <div class="grid grid-cols-3 gap-x-3 gap-y-2 text-sm">
-              <!-- Row 1: Antall, Pris, Kostnad -->
-              <div>
-                <div class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ $t('portfolioPage.quantity') }}</div>
-                <div class="font-medium text-gray-900 dark:text-white">
-                  {{ formatNumber?.(holding.quantity ?? 0, 0) ?? (holding.quantity ?? 0) }}
-                </div>
-              </div>
-              <div class="text-center">
-                <div class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ $t('portfolioPage.currentPrice') }}</div>
-                <div class="font-medium text-gray-900 dark:text-white">
-                  <span v-if="holding.currentPrice !== null && holding.currentPrice !== undefined">
-                    {{ formatCurrency?.((holding.currentPrice ?? 0), { decimals: 2 }) ?? (holding.currentPrice ?? 0) }}
-                  </span>
-                  <span v-else class="text-gray-400 text-xs">
-                    N/A
-                  </span>
-                </div>
-              </div>
-              <div class="text-right">
-                <div class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ $t('portfolioPage.cost') }}</div>
-                <div class="font-medium text-gray-900 dark:text-white">
-                  {{ formatCurrency?.((holding.quantity ?? 0) * (holding.avgPrice ?? 0), { decimals: 0 }) ?? ((holding.quantity ?? 0) * (holding.avgPrice ?? 0)) }}
-                </div>
-              </div>
-
-              <!-- Row 2: GAV, I dag %, Gevinst/Tap -->
-              <div>
-                <div class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ $t('portfolioPage.avgPrice') }}</div>
-                <div class="font-medium text-gray-900 dark:text-white">
-                  {{ formatCurrency?.(holding.avgPrice ?? 0, { decimals: 2 }) ?? (holding.avgPrice ?? 0) }}
-                </div>
-              </div>
-              <div class="text-center">
-                <div class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ $t('portfolioPage.todayChange') }}</div>
-                <div class="font-medium">
-                  <span :class="getChangeColor(holding.regularMarketChangePercent)">
-                    {{ formatPercentage?.(holding.regularMarketChangePercent ?? 0, 2) ?? (holding.regularMarketChangePercent ?? 0, 2) }}
-                  </span>
-                </div>
-              </div>
-              <div class="text-right">
-                <div class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">{{ $t('portfolioPage.gainLoss') }}</div>
-                <div class="font-semibold">
-                  <span :class="getGainLossColor?.(holding) ?? ''">
-                    {{ (getHoldingGainLoss?.(holding) ?? 0) >= 0 ? '+' : '-' }}{{ formatCurrency?.(Math.abs(getHoldingGainLoss?.(holding) ?? 0), { decimals: 0 }) ??
-                    Math.abs(getHoldingGainLoss?.(holding) ?? 0) }}
-                    <div class="text-xs">
-                      ({{ (getHoldingGainLoss?.(holding) ?? 0) >= 0 ? '+' : '-' }}{{ Math.abs(getHoldingGainLossPercentage?.(holding) ?? 0).toFixed(2) }}%)
-                    </div>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Desktop: Grid Layout -->
-          <div class="hidden md:grid md:grid-cols-7 lg:grid-cols-8 gap-4 items-center">
-            <!-- Symbol & Name -->
-            <div>
-              <div class="text-sm font-medium text-gray-900 dark:text-white">
-                {{ holding.symbol }}
-              </div>
-              <div v-if="holding.instrumentName" class="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">
-                {{ holding.instrumentName }}
-              </div>
-            </div>
-
-            <!-- Quantity -->
-            <div class="text-sm text-gray-500 dark:text-gray-400 text-right">
-              {{ formatNumber?.(holding.quantity ?? 0, 0) ?? (holding.quantity ?? 0) }}
-            </div>
-
-            <!-- Avg Price -->
-            <div class="text-sm text-gray-500 dark:text-gray-400 text-right">
-              {{ formatCurrency?.(holding.avgPrice ?? 0, { decimals: 2 }) ?? (holding.avgPrice ?? 0) }}
-            </div>
-
-            <!-- Cost (Desktop only) -->
-            <div class="hidden lg:block text-sm text-gray-500 dark:text-gray-400 text-right">
-              {{ formatCurrency?.((holding.quantity ?? 0) * (holding.avgPrice ?? 0), { decimals: 0 }) ?? ((holding.quantity ?? 0) * (holding.avgPrice ?? 0)) }}
-            </div>
-
-            <!-- Current Price -->
-            <div class="text-sm text-gray-500 dark:text-gray-400 text-right">
-              <span v-if="holding.currentPrice !== null && holding.currentPrice !== undefined">
-                {{ formatCurrency?.((holding.currentPrice ?? 0), { decimals: 2 }) ?? (holding.currentPrice ?? 0) }}
-              </span>
-              <span v-else class="text-gray-400 text-xs">
-                N/A
-              </span>
-            </div>
-
-            <!-- Today Change -->
-            <div class="text-sm text-right">
-              <span :class="getChangeColor(holding.regularMarketChangePercent)">
-                {{ formatPercentage?.(holding.regularMarketChangePercent ?? 0, 2) ?? (holding.regularMarketChangePercent ?? 0, 2) }}
-              </span>
-            </div>
-
-            <!-- Market Value -->
-            <div class="text-sm text-gray-500 dark:text-gray-400 text-right">
-              {{ formatCurrency?.((holding.quantity ?? 0) * (holding.currentPrice ?? holding.avgPrice ?? 0), { decimals: 0 }) ?? ((holding.quantity ?? 0) * (holding.currentPrice ??
-              holding.avgPrice ?? 0)) }}
-            </div>
-
-            <!-- Gain/Loss -->
-            <div class="text-sm text-right">
-              <span :class="getGainLossColor?.(holding) ?? ''">
-                <div class="font-medium">
-                  {{ (getHoldingGainLoss?.(holding) ?? 0) >= 0 ? '+' : '-' }}{{ formatCurrency?.(Math.abs(getHoldingGainLoss?.(holding) ?? 0), { decimals: 0 }) ??
-                  Math.abs(getHoldingGainLoss?.(holding) ?? 0) }}
-                </div>
-                <div class="text-xs">
-                  ({{ (getHoldingGainLoss?.(holding) ?? 0) >= 0 ? '+' : '-' }}{{ Math.abs(getHoldingGainLossPercentage?.(holding) ?? 0).toFixed(2) }}%)
-                </div>
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
+      </label>
     </div>
 
-    <div v-else class="px-6 py-8 text-center">
-      <ChartBarIcon class="w-12 h-12 text-gray-400 mx-auto mb-4" />
-      <p class="text-gray-500 dark:text-gray-400">{{ $t('portfolioPage.noHoldingsFound') }}</p>
-      <p v-if="canEdit" class="text-sm text-gray-400 dark:text-gray-500 mt-2">
-        {{ $t('portfolioPage.startByAdding') }}
-      </p>
-    </div>
-  </div>
+    <p v-if="rows.length === 0" class="px-4 pb-6 text-gray-600 sm:px-6 dark:text-gray-400">{{ $t('portfolioPage.noHoldingsToDisplay') }}</p>
+
+    <template v-else>
+      <!-- Phones and tablets: tap a row for the details -->
+      <ul class="divide-y divide-gray-200 border-t border-gray-200 tabular-nums lg:hidden dark:divide-gray-700 dark:border-gray-700">
+        <li v-for="row in rows" :key="row.id">
+          <button type="button" class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left sm:px-6" :aria-expanded="expanded === row.id"
+            @click="expanded = expanded === row.id ? null : row.id">
+            <span class="min-w-0">
+              <span class="block truncate font-medium text-gray-900 dark:text-white">{{ row.name }}</span>
+              <span class="block text-sm text-gray-600 dark:text-gray-400">
+                {{ $t('portfolioPage.today') }} <span :class="changeClass(row.today)">{{ formatPercentageChange(row.today).value }}</span>
+              </span>
+            </span>
+            <span class="shrink-0 text-right">
+              <span class="block font-medium text-gray-900 dark:text-white">{{ formatNumber(row.value) }}</span>
+              <span class="block text-sm" :class="changeClass(row.gain)">{{ formatPercentageChange(row.gainPercent, { decimals: 1 }).value }}</span>
+            </span>
+          </button>
+          <dl v-if="expanded === row.id" class="grid grid-cols-2 gap-x-6 gap-y-2 bg-gray-50 px-4 py-3 text-sm sm:px-6 dark:bg-gray-900/50">
+            <div v-for="detail in details(row)" :key="detail.label">
+              <dt class="text-gray-600 dark:text-gray-400">{{ detail.label }}</dt>
+              <dd class="font-medium" :class="detail.class ?? 'text-gray-900 dark:text-white'">{{ detail.value }}</dd>
+            </div>
+          </dl>
+        </li>
+        <li class="flex items-start justify-between gap-3 bg-gray-50 px-4 py-3 font-semibold text-gray-900 sm:px-6 dark:bg-gray-900/50 dark:text-white">
+          <span>{{ $t('portfolioPage.total') }}</span>
+          <span class="text-right">
+            <span class="block">{{ formatNumber(totals.value) }}</span>
+            <span class="block text-sm" :class="changeClass(totals.gain)">{{ signed(totals.gain) }}</span>
+          </span>
+        </li>
+      </ul>
+
+      <!-- Desktop -->
+      <table class="hidden w-full text-sm tabular-nums lg:table">
+        <thead class="border-y border-gray-200 text-gray-600 dark:border-gray-700 dark:text-gray-400">
+          <tr>
+            <th v-for="column in columns" :key="column.key" scope="col" class="px-3 py-1 font-medium first:pl-6 last:pr-6" :class="column.key === 'name' ? 'text-left' : 'text-right'"
+              :aria-sort="sort.key === column.key ? (sort.descending ? 'descending' : 'ascending') : undefined">
+              <button type="button" class="inline-flex items-center gap-1 py-2 hover:text-gray-900 dark:hover:text-white" :class="{ 'text-gray-900 dark:text-white': sort.key === column.key }"
+                @click="toggleSort(column.key)">
+                {{ column.label }}
+                <component :is="sort.descending ? ChevronDownIcon : ChevronUpIcon" v-if="sort.key === column.key" class="size-4" aria-hidden="true" />
+              </button>
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 text-right text-gray-900 dark:divide-gray-700 dark:text-gray-100">
+          <tr v-for="row in rows" :key="row.id" class="hover:bg-gray-50 dark:hover:bg-gray-700/40">
+            <th scope="row" class="max-w-64 px-3 py-2.5 pl-6 text-left font-normal">
+              <span class="block truncate font-medium">{{ row.name }}</span>
+              <span class="text-gray-600 dark:text-gray-400">{{ row.symbol }}</span>
+            </th>
+            <td class="px-3">{{ formatNumber(row.quantity) }}</td>
+            <td class="px-3">{{ formatNumber(row.avgPrice, 2) }}</td>
+            <td class="px-3">{{ row.price == null ? '–' : formatNumber(row.price, 2) }}</td>
+            <td class="px-3" :class="changeClass(row.today)">{{ formatPercentageChange(row.today).value }}</td>
+            <td class="px-3">{{ formatNumber(row.cost) }}</td>
+            <td class="px-3 font-medium">{{ formatNumber(row.value) }}</td>
+            <td class="px-3">{{ formatNumber(row.weight, 1) }} %</td>
+            <td class="px-3 pr-6" :class="changeClass(row.gain)">
+              <span class="block font-medium">{{ signed(row.gain) }}</span>
+              <span>{{ formatPercentageChange(row.gainPercent, { decimals: 1 }).value }}</span>
+            </td>
+          </tr>
+        </tbody>
+        <tfoot class="border-t-2 border-gray-900 text-right font-semibold text-gray-900 dark:border-gray-300 dark:text-white">
+          <tr>
+            <th scope="row" class="py-3 pl-6 text-left">{{ $t('portfolioPage.total') }}</th>
+            <td colspan="4" />
+            <td class="px-3">{{ formatNumber(totals.cost) }}</td>
+            <td class="px-3">{{ formatNumber(totals.value) }}</td>
+            <td class="px-3">{{ formatNumber(100, 1) }} %</td>
+            <td class="px-3 pr-6" :class="changeClass(totals.gain)">{{ signed(totals.gain) }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </template>
+  </section>
 </template>
 
 <script setup lang="ts">
-import { ChartBarIcon } from '@heroicons/vue/24/outline'
-import { defineProps, computed } from 'vue'
+import { ChevronDownIcon, ChevronUpIcon } from '@heroicons/vue/20/solid'
+import type { Holding } from '~/stores/portfolio'
 
-// Sort options for different columns
-export type SortKey = 'symbol' | 'instrumentName' | 'quantity' | 'avgPrice' | 'cost' | 'currentPrice' | 'todayChange' | 'marketValue' | 'gainLoss' | 'gainLossPercent'
+const props = defineProps<{ holdings: Holding[] }>()
 
-// Function to get color class for change percentage
-const getChangeColor = (changePercent: number | null | undefined): string => {
-  if (changePercent === null || changePercent === undefined || changePercent === 0) {
-    // Use neutral/green color for 0% change (market unchanged)
-    return 'text-green-600'
-  }
-  return changePercent > 0 ? 'text-green-600' : 'text-red-600'
-}
+const { t } = useI18n()
+const { formatNumber, formatPercentageChange } = useCurrency()
 
-// Define props with mobile sort functionality
-const props = defineProps<{
-  sortedHoldings: Holding[]
-  loadingHoldings?: boolean
-  formatNumber?: (value: number, decimalPlaces: number) => string
-  formatCurrency?: (value: number, options?: { currency?: string, decimals?: number }) => string
-  formatPercentage?: (value: number | null | undefined, decimalPlaces: number) => string
-  getSortIcon?: (column: SortKey) => unknown
-  handleSort?: (column: SortKey) => void
-  canEdit?: boolean
-  getGainLossColor?: (holding: Holding) => string
-  getHoldingGainLoss?: (holding: Holding) => number
-  getHoldingGainLossPercentage?: (holding: Holding) => number
-  currentSortKey?: SortKey
-  currentSortDirection?: 'asc' | 'desc'
-}>()
-
-// Computed property for the current mobile sort key (field + direction)
-const currentMobileSortKey = computed(() => {
-  const key = props.currentSortKey || 'marketValue'
-  const direction = props.currentSortDirection || 'desc'
-  return `${key}-${direction}`
+const unsorted = computed(() => {
+  const total = props.holdings.reduce((sum, h) => sum + holdingValue(h), 0)
+  return props.holdings.map(h => ({
+    id: h.id,
+    symbol: h.symbol,
+    name: h.instrumentName || h.symbol,
+    quantity: h.quantity,
+    avgPrice: h.avgPrice,
+    price: h.currentPrice ?? null,
+    today: h.regularMarketChangePercent ?? null,
+    cost: holdingCost(h),
+    value: holdingValue(h),
+    weight: total ? holdingValue(h) / total * 100 : 0,
+    gain: holdingGain(h),
+    gainPercent: holdingGainPercent(h)
+  }))
 })
 
-// Handle mobile sort change
-const handleMobileSortChange = (event: Event) => {
-  const target = event.target as HTMLSelectElement
-  const [field, direction] = target.value.split('-') as [SortKey, 'asc' | 'desc']
+type Row = typeof unsorted.value[number]
+type SortKey = Exclude<keyof Row, 'id' | 'symbol'>
 
-  const currentField = props.currentSortKey
-  const currentDirection = props.currentSortDirection
+const totals = computed(() => ({
+  cost: unsorted.value.reduce((sum, r) => sum + r.cost, 0),
+  value: unsorted.value.reduce((sum, r) => sum + r.value, 0),
+  gain: unsorted.value.reduce((sum, r) => sum + r.gain, 0)
+}))
 
-  // If we're selecting the same field but different direction
-  if (field === currentField && direction !== currentDirection) {
-    // Just call sort once to toggle direction
-    props.handleSort?.(field)
-  }
-  // If we're selecting a different field
-  else if (field !== currentField) {
-    // Call sort once to set new field (it will use default direction)
-    props.handleSort?.(field)
+const sort = ref<{ key: SortKey, descending: boolean }>({ key: 'value', descending: true })
+const expanded = ref<string | null>(null)
 
-    // If the default direction doesn't match desired direction, toggle
-    // Note: Most sort implementations default to 'desc' for numeric fields, 'asc' for text
-    const expectedDefaultDirection = ['symbol', 'instrumentName'].includes(field) ? 'asc' : 'desc'
+const rows = computed(() => {
+  const { key, descending } = sort.value
+  return [...unsorted.value].sort((a, b) => {
+    const x = a[key]
+    const y = b[key]
+    // Holdings without a price go last whichever way the list is sorted
+    if (x === null || y === null) return Number(x === null) - Number(y === null)
+    const order = typeof x === 'string' ? x.localeCompare(String(y), 'nb') : x - Number(y)
+    return descending ? -order : order
+  })
+})
 
-    if (direction !== expectedDefaultDirection) {
-      // Small delay to ensure the first sort completes, then toggle
-      setTimeout(() => props.handleSort?.(field), 10)
-    }
-  }
-  // If we're selecting the exact same field + direction, do nothing
+const columns = computed<{ key: SortKey, label: string }[]>(() => [
+  { key: 'name', label: t('portfolioPage.company') },
+  { key: 'quantity', label: t('portfolioPage.quantity') },
+  { key: 'avgPrice', label: t('portfolioPage.avgPrice') },
+  { key: 'price', label: t('portfolioPage.currentPrice') },
+  { key: 'today', label: t('portfolioPage.today') },
+  { key: 'cost', label: t('portfolioPage.cost') },
+  { key: 'value', label: t('portfolioPage.marketValue') },
+  { key: 'weight', label: t('portfolioPage.weight') },
+  { key: 'gain', label: t('portfolioPage.gainLoss') }
+])
+
+function toggleSort(key: SortKey) {
+  sort.value = { key, descending: sort.value.key === key ? !sort.value.descending : key !== 'name' }
 }
-</script>
 
-<style scoped>
-/* keep styles minimal - component uses Tailwind classes */
-</style>
+const mobileSorts = {
+  marketValueHighToLow: { key: 'value', descending: true },
+  todayChangeBestFirst: { key: 'today', descending: true },
+  todayChangeWorstFirst: { key: 'today', descending: false },
+  gainLossBestFirst: { key: 'gain', descending: true },
+  gainLossWorstFirst: { key: 'gain', descending: false },
+  nameAZ: { key: 'name', descending: false }
+} as const
+type MobileSort = keyof typeof mobileSorts
+
+const mobileSort = computed<MobileSort>({
+  get: () => (Object.keys(mobileSorts) as MobileSort[]).find(k => mobileSorts[k].key === sort.value.key && mobileSorts[k].descending === sort.value.descending) ?? 'marketValueHighToLow',
+  set: (key) => { sort.value = { ...mobileSorts[key] } }
+})
+
+const signed = (value: number) => (value > 0 ? '+' : '') + formatNumber(value)
+
+const details = (row: Row): { label: string, value: string, class?: string }[] => [
+  { label: t('portfolioPage.symbol'), value: row.symbol },
+  { label: t('portfolioPage.weight'), value: `${formatNumber(row.weight, 1)} %` },
+  { label: t('portfolioPage.quantity'), value: formatNumber(row.quantity) },
+  { label: t('portfolioPage.currentPrice'), value: row.price == null ? '–' : formatNumber(row.price, 2) },
+  { label: t('portfolioPage.avgPrice'), value: formatNumber(row.avgPrice, 2) },
+  { label: t('portfolioPage.cost'), value: formatNumber(row.cost) },
+  { label: t('portfolioPage.gainLoss'), value: signed(row.gain), class: changeClass(row.gain) }
+]
+</script>

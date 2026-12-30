@@ -4,23 +4,7 @@
 
 import prisma from '../../../lib/prisma'
 import { updatePortfolioAth } from '../../../lib/athTracker'
-
-interface HoldingData {
-  id: string
-  portfolioId: string
-  symbol: string
-  isin?: string
-  quantity: number
-  avgPrice: number
-  currency: string
-}
-
-interface MarketData {
-  symbol: string
-  currentPrice?: number
-  regularMarketChangePercent?: number
-  updatedAt: Date
-}
+import { getPortfolioSummary } from '../../../lib/holdings'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -39,6 +23,8 @@ export default defineEventHandler(async (event) => {
       select: {
         id: true,
         name: true,
+        description: true,
+        currency: true,
         updatedAt: true,
         athValue: true,
         athDate: true,
@@ -53,41 +39,12 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    // Get holdings for the portfolio
-    const holdings = await prisma.holdings.findMany({
-      where: { portfolioId }
-    }) as HoldingData[]
+    const { holdings, summary } = await getPortfolioSummary(portfolioId, portfolio.cashBalance)
+    const currentTotalValue = summary.totalValue
 
-    // Get market data for all symbols in holdings
-    const symbols = holdings.map((h: HoldingData) => h.symbol)
-    const marketDataList = await prisma.market_data.findMany({
-      where: {
-        symbol: { in: symbols }
-      }
-    }) as MarketData[]
-
-    // Create a map for quick lookup
-    const marketDataMap = new Map<string, MarketData>()
-    marketDataList.forEach((md: MarketData) => {
-      marketDataMap.set(md.symbol, md)
-    })
-
-    // Calculate ATH metrics
     let athDrawdown = 0
     let daysSinceAth = null
     let isAtAth = false
-    let currentMarketValue = 0
-
-    // Calculate current market value from holdings
-    for (const holding of holdings) {
-      const marketData = marketDataMap.get(holding.symbol)
-      // Use current price if available, otherwise fall back to average price
-      const currentPrice = marketData?.currentPrice ?? holding.avgPrice
-      currentMarketValue += holding.quantity * currentPrice
-    }
-
-    // Calculate total portfolio value (market value + cash balance)
-    const currentTotalValue = currentMarketValue + (portfolio.cashBalance || 0)
 
     // Update ATH if current value exceeds previous high
     const athData = await updatePortfolioAth(portfolioId, currentTotalValue)
@@ -102,45 +59,19 @@ export default defineEventHandler(async (event) => {
       isAtAth = Math.abs(athDrawdown) < 0.1 // Within 0.1%
     }
 
-    // Calculate daily change based on holdings and market data
-    let dailyChangeValue = 0
-    let totalMarketValue = 0
-    const marketDataUpdates: Date[] = []
-
-    for (const holding of holdings) {
-      const marketData = marketDataMap.get(holding.symbol)
-
-      if (marketData && marketData.currentPrice !== null && marketData.currentPrice !== undefined) {
-        // We have market data with current price
-        marketDataUpdates.push(new Date(marketData.updatedAt))
-
-        const currentPrice = marketData.currentPrice
-        const marketValue = holding.quantity * currentPrice
-
-        // Only add daily change if we have valid daily change data (market is open)
-        if (marketData.regularMarketChangePercent !== null && marketData.regularMarketChangePercent !== undefined) {
-          const changePercent = marketData.regularMarketChangePercent
-          const changeValue = (marketValue * changePercent) / 100
-          dailyChangeValue += changeValue
-        }
-
-        totalMarketValue += marketValue
-      } else {
-        // No market data or no current price - use average price
-        const marketValue = holding.quantity * holding.avgPrice
-        totalMarketValue += marketValue
-      }
-    }
-
-    const dailyChangePercentage = totalMarketValue > 0 ? (dailyChangeValue / totalMarketValue) * 100 : 0
-
     // Get most recent market data update
-    const marketDataLastUpdated = marketDataUpdates.length > 0
-      ? marketDataUpdates.sort((a, b) => b.getTime() - a.getTime())[0]
-      : portfolio.updatedAt
+    const marketDataLastUpdated = holdings.reduce<Date | null>(
+      (latest, h) => h.lastUpdated && (!latest || h.lastUpdated > latest) ? h.lastUpdated : latest, null
+    ) ?? portfolio.updatedAt
 
     // Enhanced portfolio data
     const enhancedData = {
+      id: portfolio.id,
+      name: portfolio.name,
+      description: portfolio.description,
+      currency: portfolio.currency,
+      holdings,
+
       // ATH tracking
       athValue: athValue,
       athDate: athDate,
@@ -148,9 +79,7 @@ export default defineEventHandler(async (event) => {
       daysSinceAth,
       isAtAth,
 
-      // Daily change
-      dailyChangeValue,
-      dailyChangePercentage,
+      ...summary,
 
       // Last updated
       lastUpdated: portfolio.updatedAt,
@@ -160,6 +89,9 @@ export default defineEventHandler(async (event) => {
     return enhancedData
 
   } catch (error) {
+    if (error && typeof error === 'object' && 'statusCode' in error) {
+      throw error
+    }
     console.error('Error fetching enhanced portfolio data:', error)
     throw createError({
       statusCode: 500,

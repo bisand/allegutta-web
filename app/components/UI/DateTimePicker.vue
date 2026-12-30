@@ -15,7 +15,7 @@
       <!-- Native datetime input with improved styling -->
       <input :id="inputId" ref="dateInput" :type="inputType" :value="nativeInputValue" :required="required" :disabled="disabled" :min="min" :max="max" :step="step"
         :placeholder="placeholderText"
-        class="w-full px-3 py-2 rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white" :class="[
+        class="field" :class="[
           disabled ? 'bg-gray-100 dark:bg-gray-800 cursor-not-allowed' : '',
           error ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''
         ]" @input="handleInput" @blur="handleBlur" @focus="handleFocus">
@@ -28,10 +28,10 @@
     </div>
 
     <!-- Help text with locale-specific format hint -->
-    <p v-if="helpText || localeFormatHint" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+    <p v-if="helpText || (showFormattedPreview && localeFormatHint)" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
       {{ helpText }}
-      <span v-if="helpText && localeFormatHint"> • </span>
-      <span v-if="localeFormatHint">{{ localeFormatHint }}</span>
+      <span v-if="helpText && showFormattedPreview && localeFormatHint"> • </span>
+      <span v-if="showFormattedPreview && localeFormatHint">{{ localeFormatHint }}</span>
     </p>
 
     <!-- Error message -->

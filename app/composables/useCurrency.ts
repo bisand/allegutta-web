@@ -187,7 +187,7 @@ export function useCurrency() {
         style: 'percent',
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
-        signDisplay: showSign ? 'always' : 'auto'
+        signDisplay: showSign ? 'exceptZero' : 'auto'
       }).format(change / 100)
     } catch {
       // Fallback formatting
@@ -225,7 +225,7 @@ export function useCurrency() {
         currency: currency,
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
-        signDisplay: showSign ? 'always' : 'auto'
+        signDisplay: showSign ? 'exceptZero' : 'auto'
       }).format(change)
     } catch {
       // Fallback formatting

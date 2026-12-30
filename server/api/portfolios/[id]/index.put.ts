@@ -57,12 +57,16 @@ export default defineEventHandler(async (event) => {
       name: string
       description: string | null
       isDefault: boolean
+      currency?: string
+      updatedAt: Date
       athValue?: number | null
       athDate?: Date | null
     } = {
       name: body.name,
       description: body.description || null,
-      isDefault: body.isDefault || false
+      isDefault: body.isDefault || false,
+      currency: body.currency,
+      updatedAt: new Date()
     }
 
     // Handle ATH fields if provided
@@ -87,6 +91,9 @@ export default defineEventHandler(async (event) => {
       data: updatedPortfolio
     }
   } catch (error) {
+    if (error && typeof error === 'object' && 'statusCode' in error) {
+      throw error
+    }
     console.error('Error updating portfolio:', error)
     throw createError({
       statusCode: 500,

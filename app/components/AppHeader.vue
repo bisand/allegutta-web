@@ -1,5 +1,5 @@
 <template>
-  <header ref="headerRef" class="bg-white dark:bg-gray-900 shadow-sm border-b border-gray-200 dark:border-gray-700 relative z-50">
+  <header ref="headerRef" class="bg-white dark:bg-gray-900 shadow-xs border-b border-gray-200 dark:border-gray-700 relative z-50">
     <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex justify-between items-center h-16">
         <!-- Logo -->
@@ -28,7 +28,7 @@
               <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100"
                 leave-active-class="transition duration-75 ease-in" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
                 <MenuItems
-                  class="absolute left-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-lg shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none divide-y divide-gray-100 dark:divide-gray-700 z-[60]">
+                  class="absolute left-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-lg shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-hidden divide-y divide-gray-100 dark:divide-gray-700 z-60">
                   <!-- Portfolio list - always show -->
                   <div class="py-1">
                     <!-- Portfolio list -->
@@ -90,7 +90,7 @@
 
             <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100"
               leave-active-class="transition duration-75 ease-in" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
-              <MenuItems class="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-lg shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none z-[60]">
+              <MenuItems class="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-lg shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-hidden z-60">
                 <div class="py-1">
                   <MenuItem v-for="availableLocale in locales" :key="availableLocale.code" v-slot="{ active }">
                   <NuxtLink :to="switchLocalePath(availableLocale.code)" :class="[
@@ -147,7 +147,7 @@
                   <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100"
                     leave-active-class="transition duration-75 ease-in" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
                     <MenuItems
-                      class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none divide-y divide-gray-100 dark:divide-gray-700 z-[60]">
+                      class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-hidden divide-y divide-gray-100 dark:divide-gray-700 z-60">
                       <div class="px-4 py-3">
                         <p class="text-sm font-medium text-gray-900 dark:text-white">{{ userDisplayName }}</p>
                         <p class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ user?.email }}</p>
@@ -166,7 +166,7 @@
 
                         <!-- Admin: Edit Current Portfolio - show when admin and on portfolio page -->
                         <MenuItem v-if="loggedIn && canManagePortfolios" v-slot="{ active }">
-                        <NuxtLink :to="`/admin/portfolios`" :class="[
+                        <NuxtLink :to="route.params.id ? `/admin/portfolios/${route.params.id}` : `/admin/portfolios`" :class="[
                           active ? 'bg-gray-100 dark:bg-gray-700' : '',
                           'flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-200'
                         ]">
@@ -329,6 +329,7 @@ import {
 const { loggedIn, user } = useAuth()
 const { canManagePortfolios } = useAuthorization()
 const portfolioStore = usePortfolioStore()
+const route = useRoute()
 const colorMode = useColorMode()
 const { locale, locales } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
