@@ -10,12 +10,7 @@ echo "🚀 Starting AlleGutta production setup..."
 # Check for required NUXT_DATABASE_URL environment variable
 if [ -z "$NUXT_DATABASE_URL" ]; then
     echo "❌ FATAL ERROR: NUXT_DATABASE_URL environment variable is required but not set."
-    echo "   Please set NUXT_DATABASE_URL to a valid database connection string."
-    echo "   Examples:"
-    echo "   - SQLite: NUXT_DATABASE_URL=\"file:/app/data/production.db\""
-    echo "   - PostgreSQL: NUXT_DATABASE_URL=\"postgresql://user:password@host:port/database\""
-    echo "   - MySQL: NUXT_DATABASE_URL=\"mysql://user:password@host:port/database\""
-    echo "   - Turso: NUXT_DATABASE_URL=\"libsql://your-database-url.turso.io?authToken=your-auth-token\""
+    echo "   Please set it to a SQLite file, for example NUXT_DATABASE_URL=\"file:/app/data/production.db\""
     exit 1
 fi
 

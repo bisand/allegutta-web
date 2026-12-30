@@ -30,10 +30,7 @@
           <div>
             <p class="text-gray-600 dark:text-gray-400">{{ $t('portfolioPage.totalValue') }}</p>
             <p class="text-4xl font-semibold tracking-tight text-gray-900 sm:text-6xl dark:text-white">{{ money(portfolio.totalValue) }}</p>
-            <p class="mt-2 text-lg font-medium" :class="changeClass(portfolio.dailyChangeValue)">
-              {{ change(portfolio.dailyChangeValue) }} ({{ formatPercentageChange(portfolio.dailyChangePercentage).value }}) {{ $t('portfolioPage.todayInline') }}
-            </p>
-            <p class="text-sm text-gray-600 dark:text-gray-400">{{ $t('portfolioPage.pricesFrom', { time: formatDateTime(portfolio.marketDataLastUpdated) }) }}</p>
+            <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">{{ $t('portfolioPage.pricesFrom', { time: formatDateTime(portfolio.marketDataLastUpdated) }) }}</p>
           </div>
 
           <dl class="grid grid-cols-2 gap-x-6 sm:gap-x-12">
@@ -54,6 +51,8 @@
           </dl>
         </div>
       </header>
+
+      <PortfolioReturns :portfolio="portfolio" />
 
       <PortfolioBreakdown :summary="portfolio" :currency="portfolio.currency" />
 

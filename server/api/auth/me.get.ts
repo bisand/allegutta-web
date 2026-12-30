@@ -1,4 +1,4 @@
-import { getOptionalAuth } from '../../lib/auth'
+import { getDevice, getOptionalAuth, getPermissions } from '../../lib/auth'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -11,18 +11,7 @@ export default defineEventHandler(async (event) => {
 
     const { kindeUser, dbUser } = auth
 
-    // Get permissions from Kinde (only in production mode)
-    let permissions: string[] = []
-    let roles: string[] = []
-    
-    if (process.env.NUXT_DEV_AUTH === 'true') {
-      // In dev mode, give the test user admin permissions
-      roles = ['admin']
-      permissions = ['write:portfolio', 'read:portfolio']
-    } else if (event.context.kinde?.getPermissions) {
-      permissions = (await event.context.kinde.getPermissions())?.permissions || []
-      // TODO: Get roles from Kinde or database
-    }
+    const isDevice = !!getDevice(event)
 
     return {
       id: dbUser.id,
@@ -32,8 +21,9 @@ export default defineEventHandler(async (event) => {
       lastName: kindeUser.family_name || null,
       name: `${kindeUser.given_name || ''} ${kindeUser.family_name || ''}`.trim() || kindeUser.email || '',
       picture: kindeUser.picture || null,
-      roles: roles,
-      permissions: permissions,
+      isDevice,
+      roles: [] as string[], // TODO: Get roles from Kinde or database
+      permissions: await getPermissions(event),
       createdAt: dbUser.createdAt,
       updatedAt: dbUser.updatedAt
     }

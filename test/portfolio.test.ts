@@ -43,7 +43,6 @@ test('the summary adds up and separates payouts from deposits', () => {
   assert.equal(s.realised, 50)
   assert.equal(s.totalReturn, 105)
   assert.equal(s.dailyChangeValue, 25)
-  assert.equal(s.dailyChangePercentage, 10) // 250 -> 275
 })
 
 test('account numbers are hidden from notes, other numbers are not', () => {

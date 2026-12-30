@@ -7,7 +7,7 @@ A modern portfolio management application built with Nuxt 4, featuring transacti
 
 ### 1. **Core Application Setup**
 - ✅ Nuxt 4 application with modern configuration
-- ✅ Nuxt UI for beautiful, responsive components
+- ✅ Tailwind CSS for a responsive interface
 - ✅ Tailwind CSS for styling
 - ✅ TypeScript support
 - ✅ ESLint configuration
@@ -113,9 +113,9 @@ MARKET_DATA_UPDATE_INTERVAL_MINUTES=1   # Update interval in minutes (default: 1
 ```
 
 ### Technologies Used
-- **Frontend**: Nuxt 4, Vue 3, Nuxt UI, Tailwind CSS
+- **Frontend**: Nuxt 4, Vue 3, Tailwind CSS
 - **Backend**: Nitro, Drizzle ORM
-- **Database**: SQLite (dev) / PostgreSQL (production) with **simple migration-free strategy**
+- **Database**: SQLite with **simple migration-free strategy**
 - **Authentication**: Kinde
 - **State Management**: Pinia
 - **Validation**: Zod
@@ -206,7 +206,7 @@ allegutta-web/
 
 ## 🎨 Design Features
 
-- **Modern UI**: Clean, professional design with Nuxt UI components
+- **Modern UI**: Clean, professional design with Tailwind CSS
 - **Dark Mode**: Seamless light/dark theme switching
 - **Responsive**: Mobile-first design that works on all devices
 - **Accessibility**: Proper ARIA labels and keyboard navigation

@@ -33,17 +33,17 @@ const splits = computed(() => [
     label: t('portfolioPage.breakdown.from'),
     // Gray is what the members put in; blue is what it has earned
     parts: [
-      { label: t('portfolioPage.breakdown.netDeposits'), amount: props.summary.netDeposits, color: 'bg-gray-400 dark:bg-gray-500' },
+      { label: t('portfolioPage.breakdown.netDeposits'), amount: props.summary.netDeposits, color: 'bg-gray-500' },
       { label: t('portfolioPage.breakdown.dividends'), amount: props.summary.dividends, color: 'bg-primary-900 dark:bg-primary-200' },
       { label: t('portfolioPage.breakdown.realised'), amount: props.summary.realised, color: 'bg-primary-600 dark:bg-primary-400' },
-      { label: t('portfolioPage.breakdown.unrealised'), amount: props.summary.unrealised, color: 'bg-primary-300 dark:bg-primary-700' }
+      { label: t('portfolioPage.breakdown.unrealised'), amount: props.summary.unrealised, color: 'bg-primary-300 dark:bg-primary-600' }
     ]
   },
   {
     label: t('portfolioPage.breakdown.now'),
     parts: [
-      { label: t('portfolioPage.breakdown.shares'), amount: props.summary.marketValue, color: 'bg-teal-700 dark:bg-teal-600' },
-      { label: t('portfolioPage.breakdown.cash'), amount: props.summary.cashBalance, color: 'bg-teal-300 dark:bg-teal-200' }
+      { label: t('portfolioPage.breakdown.shares'), amount: props.summary.marketValue, color: 'bg-brass-600 dark:bg-brass-500' },
+      { label: t('portfolioPage.breakdown.cash'), amount: props.summary.cashBalance, color: 'bg-brass-300 dark:bg-brass-200' }
     ]
   }
 ])

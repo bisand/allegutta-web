@@ -31,9 +31,7 @@ export function summarizePortfolio(holdings: ValuedHolding[], cashBalance: numbe
   const netDeposits = deposits + ownerFlow('WITHDRAWAL')
   const dividends = sum(flows.filter(f => f.type === 'DIVIDEND' || (f.type === 'DEPOSIT' && f.symbol !== 'CASH')), f => f.amount)
 
-  // Change is measured against yesterday's value, so the percentage matches what the exchange reports
   const dailyChangeValue = sum(holdings.filter(h => h.currentPrice), h => h.quantity * (h.regularMarketChange ?? 0))
-  const previousValue = marketValue - dailyChangeValue
 
   return {
     marketValue,
@@ -46,8 +44,7 @@ export function summarizePortfolio(holdings: ValuedHolding[], cashBalance: numbe
     realised: totalValue - netDeposits - dividends - unrealised,
     unrealised,
     totalReturn: totalValue - netDeposits,
-    dailyChangeValue,
-    dailyChangePercentage: previousValue > 0 ? dailyChangeValue / previousValue * 100 : 0
+    dailyChangeValue
   }
 }
 
