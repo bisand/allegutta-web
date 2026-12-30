@@ -310,15 +310,15 @@
     "belowHigh": "now {percent}% lower",
     "pricesFrom": "Prices from {time}",
     "breakdown": {
-      "title": "How the value adds up",
+      "title": "Breakdown",
       "netDeposits": "Deposits less withdrawals",
       "dividends": "Dividends",
-      "realised": "Realised gains and other",
+      "realised": "Realised, interest and fees",
       "unrealised": "Unrealised gains",
       "shares": "Shares",
-      "note": "Realised gains and other is what remains after the other items: shares sold, fees, interest and corporate actions.",
-      "from": "Where the value comes from",
-      "now": "Where the value is now"
+      "cash": "Cash",
+      "from": "Deposits and return",
+      "now": "Shares and cash"
     }
   },
   "offline": {

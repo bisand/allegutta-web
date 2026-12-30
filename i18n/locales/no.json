@@ -310,15 +310,15 @@
     "belowHigh": "nå {percent} % lavere",
     "pricesFrom": "Kurser fra {time}",
     "breakdown": {
-      "title": "Slik henger verdien sammen",
+      "title": "Fordeling",
       "netDeposits": "Innskudd minus uttak",
       "dividends": "Utbytte",
-      "realised": "Realisert gevinst og annet",
+      "realised": "Realisert, renter og gebyrer",
       "unrealised": "Urealisert gevinst",
       "shares": "Aksjer",
-      "note": "Realisert gevinst og annet er det som gjenstår når de andre postene er trukket fra: solgte aksjer, gebyrer, renter og selskapshendelser.",
-      "from": "Hvor verdien kommer fra",
-      "now": "Hvor verdien er nå"
+      "cash": "Kontanter",
+      "from": "Innskudd og avkastning",
+      "now": "Aksjer og kontanter"
     }
   },
   "offline": {

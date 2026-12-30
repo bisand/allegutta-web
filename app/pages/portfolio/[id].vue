@@ -55,7 +55,7 @@
         </div>
       </header>
 
-      <PortfolioBreakdown :summary="portfolio" />
+      <PortfolioBreakdown :summary="portfolio" :currency="portfolio.currency" />
 
       <PortfolioHoldingsTable :holdings="portfolio.holdings" />
 
