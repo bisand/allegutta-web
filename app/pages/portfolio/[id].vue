@@ -40,8 +40,8 @@
             <div>
               <dt class="text-gray-600 dark:text-gray-400">{{ $t('portfolioPage.totalReturn') }}</dt>
               <dd class="text-xl font-semibold" :class="changeClass(portfolio.totalReturn)">{{ change(portfolio.totalReturn) }}</dd>
-              <dd v-if="portfolio.netDeposits > 0" class="text-sm text-gray-600 dark:text-gray-400">
-                {{ $t('portfolioPage.ofDeposits', { percent: formatNumber(portfolio.totalReturn / portfolio.netDeposits * 100) }) }}
+              <dd v-if="portfolio.deposits > 0" class="text-sm text-gray-600 dark:text-gray-400">
+                {{ $t('portfolioPage.ofDeposits', { percent: formatNumber(portfolio.totalReturn / portfolio.deposits * 100) }) }}
               </dd>
             </div>
             <div v-if="portfolio.athValue">

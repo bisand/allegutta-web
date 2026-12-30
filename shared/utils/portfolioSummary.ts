@@ -26,7 +26,9 @@ export function summarizePortfolio(holdings: ValuedHolding[], cashBalance: numbe
   const totalValue = marketValue + cashBalance
 
   // The broker books share premium payouts as DEPOSIT on the security; only deposits on CASH come from the owners
-  const netDeposits = sum(flows.filter(f => f.symbol === 'CASH' && ['DEPOSIT', 'WITHDRAWAL'].includes(f.type)), f => f.amount)
+  const ownerFlow = (type: string) => sum(flows.filter(f => f.symbol === 'CASH' && f.type === type), f => f.amount)
+  const deposits = ownerFlow('DEPOSIT')
+  const netDeposits = deposits + ownerFlow('WITHDRAWAL')
   const dividends = sum(flows.filter(f => f.type === 'DIVIDEND' || (f.type === 'DEPOSIT' && f.symbol !== 'CASH')), f => f.amount)
 
   // Change is measured against yesterday's value, so the percentage matches what the exchange reports
@@ -38,6 +40,7 @@ export function summarizePortfolio(holdings: ValuedHolding[], cashBalance: numbe
     cashBalance,
     totalValue,
     costBasis,
+    deposits,
     netDeposits,
     dividends,
     realised: totalValue - netDeposits - dividends - unrealised,
