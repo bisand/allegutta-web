@@ -1,4 +1,5 @@
-import type { PrismaClient } from '@prisma/client'
+import { sql } from 'drizzle-orm'
+import db from './db'
 import { fetchWithRetry } from '~~/server/utils/fetchWithRetry'
 import { isOvernightResetPeriod, getMarketStateDescription } from './marketSchedule'
 
@@ -42,14 +43,10 @@ interface YahooQuoteResponse {
 }
 
 export class MarketDataWorkerV2 {
-    private prisma: PrismaClient
     private isRunning = false
     private intervalId?: NodeJS.Timeout
     private cached: CacheData = { cookie: '', crumb: '', ts: 0 }
 
-    constructor(prisma: PrismaClient) {
-        this.prisma = prisma
-    }
 
     private async getCookieAndCrumb(): Promise<CacheData> {
         // Cache for 10 minutes
@@ -120,12 +117,12 @@ export class MarketDataWorkerV2 {
         console.log('Ensuring market data records exist for current holdings...')
 
         // Get unique ISINs from holdings that don't have market data records
-        const missingISINs = await this.prisma.$queryRaw`
+        const missingISINs = db.all(sql`
       SELECT DISTINCT h.isin, h.symbol
       FROM holdings h
       WHERE h.isin IS NOT NULL 
       AND h.isin NOT IN (SELECT isin FROM market_data)
-    ` as Array<{ isin: string, symbol: string }>
+    `) as Array<{ isin: string, symbol: string }>
 
         console.log(`Found ${missingISINs.length} ISINs needing market data records`)
 
@@ -135,14 +132,14 @@ export class MarketDataWorkerV2 {
                 const symbolYahoo = await this.resolveYahooSymbol(item.isin)
 
                 // Create market data record - include the required symbol field and timestamps
-                await this.prisma.$executeRaw`
+                db.run(sql`
           INSERT INTO market_data (isin, symbol, symbolYahoo, createdAt, updatedAt)
           VALUES (${item.isin}, ${item.symbol}, ${symbolYahoo}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
           ON CONFLICT(isin) DO UPDATE SET
             symbol = ${item.symbol},
             symbolYahoo = ${symbolYahoo},
             updatedAt = CURRENT_TIMESTAMP
-        `
+        `)
 
                 console.log(`Created market data record for ${item.symbol} (${item.isin})`)
 
@@ -267,7 +264,7 @@ export class MarketDataWorkerV2 {
 
             // Reset only daily change data, keep current prices intact
             // This allows total gain/loss calculations to continue working properly
-            await this.prisma.$executeRaw`
+            db.run(sql`
                 UPDATE market_data SET
                     regularMarketChange = NULL,
                     regularMarketChangePercent = NULL,
@@ -275,7 +272,7 @@ export class MarketDataWorkerV2 {
                     lastUpdated = CURRENT_TIMESTAMP,
                     updatedAt = CURRENT_TIMESTAMP
                 WHERE regularMarketChangePercent IS NOT NULL
-            `
+            `)
 
             console.log('Daily change data reset completed for overnight period')
         } catch (error) {
@@ -304,11 +301,11 @@ export class MarketDataWorkerV2 {
             await this.ensureMarketDataRecords()
 
             // Get market data records that need updating
-            const marketDataRecords = await this.prisma.$queryRaw`
+            const marketDataRecords = db.all(sql`
                 SELECT isin, symbolYahoo
                 FROM market_data
                 WHERE symbolYahoo IS NOT NULL
-            ` as Array<{ isin: string, symbolYahoo: string }>
+            `) as Array<{ isin: string, symbolYahoo: string }>
 
             console.log(`Found ${marketDataRecords.length} market data records to update`)
 
@@ -347,7 +344,7 @@ export class MarketDataWorkerV2 {
                         // This ensures we always have a current price, even during overnight periods
                         const currentPrice = quote.regularMarketPrice || quote.regularMarketPreviousClose || 0
 
-                        await this.prisma.$executeRaw`
+                        db.run(sql`
                             UPDATE market_data SET
                                 currentPrice = ${currentPrice},
                                 longName = ${quote.longName ?? null},
@@ -370,7 +367,7 @@ export class MarketDataWorkerV2 {
                                 lastUpdated = CURRENT_TIMESTAMP,
                                 updatedAt = CURRENT_TIMESTAMP
                             WHERE isin = ${isin}
-                        `
+                        `)
 
                         updatedCount++
                         // console.log(`Updated market data for ${quote.symbol} (${isin}): $${currentPrice}`)

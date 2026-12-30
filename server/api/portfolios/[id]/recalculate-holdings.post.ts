@@ -1,4 +1,5 @@
-import prisma from '../../../lib/prisma'
+import { and, asc, eq, ne } from 'drizzle-orm'
+import db, { tables } from '../../../lib/db'
 import { updateCashBalance, updateSecurityHoldings } from '../../../lib/portfolioCalculations'
 import { updatePortfolioAth } from '../../../lib/athTracker'
 import { getPortfolioSummary } from '../../../lib/holdings'
@@ -21,18 +22,9 @@ export default defineEventHandler(async (event) => {
     await updateCashBalance(portfolioId)
 
     // Get all unique symbols in the portfolio (excluding cash symbols)
-    const uniqueSymbols = await prisma.transactions.findMany({
-      where: {
-        portfolioId: portfolioId,
-        NOT: {
-          symbol: 'CASH'
-        }
-      },
-      select: {
-        symbol: true
-      },
-      distinct: ['symbol']
-    })
+    const uniqueSymbols = db.selectDistinct({ symbol: tables.transactions.symbol }).from(tables.transactions)
+      .where(and(eq(tables.transactions.portfolioId, portfolioId), ne(tables.transactions.symbol, 'CASH')))
+      .all()
 
     console.log(`📊 Found ${uniqueSymbols.length} unique securities to recalculate`)
 
@@ -43,20 +35,13 @@ export default defineEventHandler(async (event) => {
     }
 
     // Get the updated portfolio with cash balance
-    const portfolio = await prisma.portfolios.findUnique({
-      where: { id: portfolioId },
-      select: { cashBalance: true }
-    })
+    const portfolio = db.select().from(tables.portfolios).where(eq(tables.portfolios.id, portfolioId)).get()
 
     // Get all updated holdings
-    const allHoldings = await prisma.holdings.findMany({
-      where: {
-        portfolioId: portfolioId
-      },
-      orderBy: {
-        symbol: 'asc'
-      }
-    })
+    const allHoldings = db.select().from(tables.holdings)
+      .where(eq(tables.holdings.portfolioId, portfolioId))
+      .orderBy(asc(tables.holdings.symbol))
+      .all()
 
     const { summary } = await getPortfolioSummary(portfolioId, portfolio?.cashBalance || 0)
     const currentTotalValue = summary.totalValue

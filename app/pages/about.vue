@@ -184,9 +184,9 @@
 
           <div class="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
             <div class="w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center mx-auto mb-3">
-              <span class="text-gray-600 dark:text-gray-300 font-bold text-lg">P</span>
+              <span class="text-gray-600 dark:text-gray-300 font-bold text-lg">D</span>
             </div>
-            <h3 class="font-semibold text-gray-900 dark:text-white">Prisma</h3>
+            <h3 class="font-semibold text-gray-900 dark:text-white">Drizzle</h3>
             <p class="text-sm text-gray-600 dark:text-gray-400">ORM</p>
           </div>
         </div>

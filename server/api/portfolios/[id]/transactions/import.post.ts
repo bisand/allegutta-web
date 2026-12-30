@@ -1,4 +1,5 @@
-import prisma from '../../../../lib/prisma'
+import { and, eq, lt, ne, sql } from 'drizzle-orm'
+import db, { eqOrNull, tables } from '../../../../lib/db'
 import { getRequiredAuth } from '../../../../lib/auth'
 import { updateCashBalance, updateSecurityHoldings } from '../../../../lib/portfolioCalculations'
 
@@ -99,12 +100,9 @@ export default defineEventHandler(async (event) => {
 
   try {
     // Verify portfolio belongs to user
-    const portfolio = await prisma.portfolios.findFirst({
-      where: {
-        id: portfolioId,
-        userId: dbUser.id // Use database user ID
-      }
-    })
+    const portfolio = db.select().from(tables.portfolios)
+      .where(and(eq(tables.portfolios.id, portfolioId), eq(tables.portfolios.userId, dbUser.id)))
+      .get()
 
     if (!portfolio) {
       throw createError({
@@ -249,17 +247,17 @@ export default defineEventHandler(async (event) => {
         }
 
         // Compare with the values we store, so re-importing a file never duplicates rows
-        const existingTransaction = await prisma.transactions.findFirst({
-          where: {
-            portfolioId: portfolioId,
-            symbol: symbol,
-            type: transactionType,
-            date: parseNorwegianDate(csvRow.Bokføringsdag),
-            quantity: finalQuantity,
-            price: finalPrice,
-            notes: notesOriginal
-          }
-        })
+        const existingTransaction = db.select().from(tables.transactions)
+          .where(and(
+            eq(tables.transactions.portfolioId, portfolioId),
+            eq(tables.transactions.symbol, symbol),
+            eq(tables.transactions.type, transactionType),
+            eq(tables.transactions.date, parseNorwegianDate(csvRow.Bokføringsdag)),
+            eq(tables.transactions.quantity, finalQuantity),
+            eq(tables.transactions.price, finalPrice),
+            eqOrNull(tables.transactions.notes, notesOriginal)
+          ))
+          .get()
 
         if (existingTransaction) {
           skippedCount++
@@ -323,21 +321,22 @@ export default defineEventHandler(async (event) => {
 
       // Continue from what is already booked up to and including the first imported day
       const firstDate = Math.min(...transactions.map(t => t.date.getTime()))
-      const booked = await prisma.transactions.aggregate({
-        where: { portfolioId, date: { lt: new Date(firstDate + 24 * 60 * 60 * 1000) } },
-        _sum: { amount: true }
-      })
-      let expectedSaldo = booked._sum.amount ?? 0
+      const booked = db.select({ amount: sql<number>`COALESCE(SUM(${tables.transactions.amount}), 0)` })
+        .from(tables.transactions)
+        .where(and(eq(tables.transactions.portfolioId, portfolioId), lt(tables.transactions.date, new Date(firstDate + 24 * 60 * 60 * 1000))))
+        .get()
+      let expectedSaldo = booked?.amount ?? 0
 
       for (const transactionData of transactions) {
         // Create the transaction
-        const createdTransaction = await prisma.transactions.create({
-          data: {
+        const createdTransaction = db.insert(tables.transactions)
+          .values({
             ...transactionData,
             id: `txn-${portfolioId}-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`, // Generate unique ID
             updatedAt: new Date()
-          }
-        })
+          })
+          .returning()
+          .get()
 
         successCount++
         console.log(`✅ Created transaction: ${createdTransaction.type} ${createdTransaction.symbol} (${createdTransaction.date.toISOString().split('T')[0]})`)
@@ -359,8 +358,8 @@ export default defineEventHandler(async (event) => {
             console.log(`⚠️  Saldo discrepancy detected: ${discrepancy} ${portfolioCurrency}. Creating immediate adjustment.`)
 
             const adjustmentPrice = 1.0
-            const adjustmentTransaction = await prisma.transactions.create({
-              data: {
+            const adjustmentTransaction = db.insert(tables.transactions)
+              .values({
                 id: `txn-${portfolioId}-${crypto.randomUUID()}`,
                 portfolioId: portfolioId,
                 symbol: cashSymbol,
@@ -375,8 +374,9 @@ export default defineEventHandler(async (event) => {
                 saldo: brokerSaldo,
                 createdAt: new Date(),
                 updatedAt: new Date()
-              }
-            })
+              })
+              .returning()
+              .get()
 
             // Update our expected saldo to match broker
             expectedSaldo = brokerSaldo
@@ -396,18 +396,9 @@ export default defineEventHandler(async (event) => {
       await updateCashBalance(portfolioId)
 
       // Get all unique symbols to recalculate holdings
-      const uniqueSymbols = await prisma.transactions.findMany({
-        where: {
-          portfolioId: portfolioId,
-          NOT: {
-            symbol: 'CASH'
-          }
-        },
-        select: {
-          symbol: true
-        },
-        distinct: ['symbol']
-      })
+      const uniqueSymbols = db.selectDistinct({ symbol: tables.transactions.symbol }).from(tables.transactions)
+        .where(and(eq(tables.transactions.portfolioId, portfolioId), ne(tables.transactions.symbol, 'CASH')))
+        .all()
 
       // Recalculate holdings for each security
       for (const { symbol } of uniqueSymbols) {

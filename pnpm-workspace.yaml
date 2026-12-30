@@ -1,8 +1,6 @@
 allowBuilds:
   '@parcel/watcher': true
-  '@prisma/engines': true
-  better-sqlite3: true
+  better-sqlite3: false # ships prebuilt binaries
   esbuild: true
-  prisma: true
   sharp: true
   unrs-resolver: true

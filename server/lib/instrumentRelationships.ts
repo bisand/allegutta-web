@@ -4,7 +4,8 @@
  * UPDATED: Fixed T-RETT cross-linking issue
  */
 
-import prisma from './prisma'
+import { and, asc, eq, inArray } from 'drizzle-orm'
+import db, { tables } from './db'
 
 /**
  * Enhanced instrument relationship detection with smart similarity algorithms
@@ -78,18 +79,10 @@ export async function detectSmartRelationships(portfolioId: string): Promise<{
   }>
 }> {
   // Get all symbols with their transaction patterns
-  const symbols = await prisma.transactions.findMany({
-    where: { portfolioId },
-    select: { 
-      symbol: true,
-      date: true,
-      type: true,
-      quantity: true,
-      price: true,
-      notes: true
-    },
-    orderBy: { date: 'asc' }
-  })
+  const symbols = db.select().from(tables.transactions)
+    .where(eq(tables.transactions.portfolioId, portfolioId))
+    .orderBy(asc(tables.transactions.date))
+    .all()
 
   // Group by symbol
   const symbolData = new Map<string, Array<typeof symbols[0]>>()
@@ -560,16 +553,14 @@ export async function calculateCombinedCostBasis(
   
   for (const symbol of relatedSymbols) {
     // Get all buy transactions for this related symbol
-    const transactions = await prisma.transactions.findMany({
-      where: {
-        portfolioId,
-        symbol,
-        type: {
-          in: ['BUY', 'EXCHANGE_IN', 'SPIN_OFF_IN']
-        }
-      },
-      orderBy: { date: 'asc' }
-    })
+    const transactions = db.select().from(tables.transactions)
+      .where(and(
+        eq(tables.transactions.portfolioId, portfolioId),
+        eq(tables.transactions.symbol, symbol),
+        inArray(tables.transactions.type, ['BUY', 'EXCHANGE_IN', 'SPIN_OFF_IN'])
+      ))
+      .orderBy(asc(tables.transactions.date))
+      .all()
     
     if (transactions.length === 0) continue
     

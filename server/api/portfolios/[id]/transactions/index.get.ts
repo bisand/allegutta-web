@@ -1,15 +1,14 @@
-import prisma from '../../../../lib/prisma'
+import { desc, eq, sql } from 'drizzle-orm'
+import db, { tables } from '../../../../lib/db'
 
 // GET /api/portfolios/[id]/transactions - Get portfolio transactions
 export default defineEventHandler(async (event) => {
 
-  const portfolioId = getRouterParam(event, 'id')
+  const portfolioId = getRouterParam(event, 'id')!
 
   try {
     // Verify portfolio exists
-    const portfolio = await prisma.portfolios.findUnique({
-      where: { id: portfolioId }
-    })
+    const portfolio = db.select().from(tables.portfolios).where(eq(tables.portfolios.id, portfolioId)).get()
 
     if (!portfolio) {
       throw createError({
@@ -18,13 +17,12 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    const transactions = await prisma.transactions.findMany({
-      where: {
-        portfolioId: portfolioId
-      },
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
-      take: Number(getQuery(event).limit) || undefined
-    })
+    const limit = Number(getQuery(event).limit) || -1 // SQLite: no limit
+    const transactions = db.select().from(tables.transactions)
+      .where(eq(tables.transactions.portfolioId, portfolioId))
+      .orderBy(desc(tables.transactions.date), desc(tables.transactions.createdAt), sql`rowid DESC`) // imported rows can share a millisecond
+      .limit(limit)
+      .all()
 
     return {
       success: true,

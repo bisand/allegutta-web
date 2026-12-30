@@ -13,10 +13,10 @@ A modern portfolio management application built with Nuxt 4, featuring transacti
 - ✅ ESLint configuration
 
 ### 2. **Database & Backend**
-- ✅ **Simple database strategy** - No migrations, just schema push!
+- ✅ **Simple database strategy** - Versioned SQL migrations in `drizzle/`
 - ✅ **Auto-migration** on server startup (production-safe)
-- ✅ SQLite database for development (easily switchable to PostgreSQL)
-- ✅ Prisma ORM with complete schema:
+- ✅ SQLite database
+- ✅ Drizzle ORM with complete schema:
   - Users (linked to authentication)
   - Portfolios (multiple per user)
   - Transactions (buy/sell/dividend/split/merger)
@@ -114,7 +114,7 @@ MARKET_DATA_UPDATE_INTERVAL_MINUTES=1   # Update interval in minutes (default: 1
 
 ### Technologies Used
 - **Frontend**: Nuxt 4, Vue 3, Nuxt UI, Tailwind CSS
-- **Backend**: Nitro, Prisma ORM
+- **Backend**: Nitro, Drizzle ORM
 - **Database**: SQLite (dev) / PostgreSQL (production) with **simple migration-free strategy**
 - **Authentication**: Kinde
 - **State Management**: Pinia
@@ -128,7 +128,8 @@ Our database strategy is designed to be **migration-free** and **production-safe
 ```bash
 # Development
 pnpm db:init          # Initialize/update database
-pnpm db:push          # Push schema changes  
+pnpm db:generate      # Create a migration after changing the schema
+pnpm db:migrate       # Apply migrations (the server also does this on startup)
 pnpm db:reset         # Reset database (deletes data!)
 pnpm db:backup        # Backup database
 pnpm db:studio        # Open database browser
@@ -197,7 +198,7 @@ allegutta-web/
 ├── server/                 # Server-side API (stays at root)
 │   ├── api/                # API endpoints
 │   └── lib/                # Server utilities
-├── prisma/                 # Database schema
+├── drizzle/                # Database migrations
 ├── public/                 # Static files
 ├── nuxt.config.ts          # Nuxt configuration with srcDir: 'app/'
 └── package.json            # Project dependencies
@@ -225,7 +226,7 @@ The application comes with sample portfolio data:
 - **Authorization**: User-specific data access
 - **CSRF Protection**: Built-in security measures
 - **Input Validation**: Server and client-side validation
-- **SQL Injection Prevention**: Prisma ORM protection
+- **SQL Injection Prevention**: Parameterised queries through Drizzle ORM
 
 ---
 

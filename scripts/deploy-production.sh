@@ -68,7 +68,7 @@ echo ""
 echo "🔍 Step 4: Verifying deployment..."
 
 # Test database connectivity
-if npx prisma db execute --stdin <<< "SELECT 1;" > /dev/null 2>&1; then
+if sqlite3 "$DB_PATH" "SELECT 1;" > /dev/null 2>&1; then
     echo "✅ Database connectivity verified"
 else
     echo "⚠️  Database connectivity test failed"

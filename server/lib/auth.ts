@@ -1,4 +1,5 @@
-import prisma from './prisma'
+import { eq } from 'drizzle-orm'
+import db, { tables } from './db'
 import type { H3Event } from 'h3'
 
 /**
@@ -11,9 +12,7 @@ export async function getRequiredAuth(event: H3Event) {
     console.log('🔧 Dev auth mode enabled - using test user')
 
     // Return the existing test user from the database
-    const testUser = await prisma.users.findFirst({
-      where: { email: 'andre@biseth.net' }
-    })
+    const testUser = db.select().from(tables.users).where(eq(tables.users.email, 'andre@biseth.net')).get()
 
     if (!testUser) {
       throw createError({
@@ -45,26 +44,18 @@ export async function getRequiredAuth(event: H3Event) {
     }
 
     // Ensure the user exists in our database
-    const dbUser = await prisma.users.upsert({
-      where: { kindeId: user.id },
-      update: {
-        email: user.email || '',
-        firstName: user.given_name || null,
-        lastName: user.family_name || null,
-        picture: user.picture || null,
-        updatedAt: new Date()
-      },
-      create: {
-        id: crypto.randomUUID(),
-        kindeId: user.id,
-        email: user.email || '',
-        firstName: user.given_name || null,
-        lastName: user.family_name || null,
-        picture: user.picture || null,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      }
-    })
+    const profile = {
+      email: user.email || '',
+      firstName: user.given_name || null,
+      lastName: user.family_name || null,
+      picture: user.picture || null,
+      updatedAt: new Date()
+    }
+    const dbUser = db.insert(tables.users)
+      .values({ id: crypto.randomUUID(), kindeId: user.id, ...profile })
+      .onConflictDoUpdate({ target: tables.users.kindeId, set: profile })
+      .returning()
+      .get()
 
     return { kindeUser: user, dbUser }
   } catch (error) {
@@ -89,7 +80,7 @@ export async function getOptionalAuth(event: H3Event) {
     console.log('🔧 Dev auth mode enabled - using test user')
 
     // Return the existing test user from the database
-    const testUser = await prisma.users.findFirst()
+    const testUser = db.select().from(tables.users).limit(1).get()
 
     if (!testUser) {
       return null
@@ -114,9 +105,7 @@ export async function getOptionalAuth(event: H3Event) {
   }
 
   // Find the user in our database
-  const dbUser = await prisma.users.findUnique({
-    where: { kindeId: user.id }
-  })
+  const dbUser = db.select().from(tables.users).where(eq(tables.users.kindeId, user.id)).get()
 
   return dbUser ? { kindeUser: user, dbUser } : null
 }

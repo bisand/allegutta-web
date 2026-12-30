@@ -1,4 +1,5 @@
-import prisma from '../../../../lib/prisma'
+import { and, eq } from 'drizzle-orm'
+import db, { isUniqueViolation, tables } from '../../../../lib/db'
 import { getRequiredAuth } from '../../../../lib/auth'
 import { z } from 'zod'
 
@@ -30,12 +31,9 @@ export default defineEventHandler(async (event) => {
     const validatedData = updateMarketDataSchema.parse(body)
 
     // Verify portfolio belongs to user
-    const portfolio = await prisma.portfolios.findFirst({
-      where: {
-        id: portfolioId,
-        userId: dbUser.id
-      }
-    })
+    const portfolio = db.select().from(tables.portfolios)
+      .where(and(eq(tables.portfolios.id, portfolioId), eq(tables.portfolios.userId, dbUser.id)))
+      .get()
 
     if (!portfolio) {
       throw createError({
@@ -45,25 +43,22 @@ export default defineEventHandler(async (event) => {
     }
 
     // Check if market data exists for this ISIN
-    const existingMarketData = await prisma.market_data.findUnique({
-      where: {
-        isin: isin
-      }
-    })
+    const existingMarketData = db.select().from(tables.marketData).where(eq(tables.marketData.isin, isin)).get()
 
     if (!existingMarketData) {
       // Create new market data entry
-      const newMarketData = await prisma.market_data.create({
-        data: {
-          isin: isin,
+      const newMarketData = db.insert(tables.marketData)
+        .values({
+          isin,
           symbol: validatedData.symbol,
           symbolYahoo: validatedData.symbolYahoo,
           longName: validatedData.longName,
           shortName: validatedData.shortName,
           exchange: validatedData.exchange,
           updatedAt: new Date()
-        }
-      })
+        })
+        .returning()
+        .get()
 
       return {
         success: true,
@@ -72,19 +67,18 @@ export default defineEventHandler(async (event) => {
       }
     } else {
       // Update existing market data
-      const updatedMarketData = await prisma.market_data.update({
-        where: {
-          isin: isin
-        },
-        data: {
+      const updatedMarketData = db.update(tables.marketData)
+        .set({
           symbol: validatedData.symbol,
           symbolYahoo: validatedData.symbolYahoo,
           longName: validatedData.longName,
           shortName: validatedData.shortName,
           exchange: validatedData.exchange,
           updatedAt: new Date()
-        }
-      })
+        })
+        .where(eq(tables.marketData.isin, isin))
+        .returning()
+        .get()
 
       return {
         success: true,
@@ -100,7 +94,7 @@ export default defineEventHandler(async (event) => {
       throw error
     }
 
-    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+    if (isUniqueViolation(error)) {
       throw createError({
         statusCode: 409,
         statusMessage: 'Market data with this ISIN already exists'

@@ -14,11 +14,6 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # Install dependencies
 RUN pnpm install --frozen-lockfile
 
-# Copy Prisma schema and generate client
-COPY prisma ./prisma
-COPY prisma.config.ts ./
-RUN npx prisma generate
-
 # Copy application code (filtered by .dockerignore)
 COPY . .
 
@@ -45,7 +40,7 @@ RUN addgroup -g 1001 -S nodejs && adduser -S nuxtjs -u 1001
 
 # Copy only essential runtime files
 COPY --from=builder /app/.output ./.output
-COPY --from=builder /app/prisma/schema.sql ./schema.sql
+COPY drizzle ./drizzle
 COPY scripts/start-production.sh ./start-production.sh
 
 # Make scripts executable and create data directory

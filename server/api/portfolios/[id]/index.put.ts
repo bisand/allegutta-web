@@ -1,4 +1,5 @@
-import prisma from '../../../lib/prisma'
+import { and, eq } from 'drizzle-orm'
+import db, { tables } from '../../../lib/db'
 import { getRequiredAuth } from '../../../lib/auth'
 
 // PUT /api/portfolios/[id] - Update portfolio
@@ -25,12 +26,9 @@ export default defineEventHandler(async (event) => {
 
   try {
     // Verify portfolio belongs to user
-    const existingPortfolio = await prisma.portfolios.findFirst({
-      where: {
-        id: portfolioId,
-        userId: dbUser.id // Use database user ID
-      }
-    })
+    const existingPortfolio = db.select().from(tables.portfolios)
+      .where(and(eq(tables.portfolios.id, portfolioId), eq(tables.portfolios.userId, dbUser.id)))
+      .get()
 
     if (!existingPortfolio) {
       throw createError({
@@ -41,15 +39,10 @@ export default defineEventHandler(async (event) => {
 
     // If setting as default, unset other default portfolios for this user
     if (body.isDefault) {
-      await prisma.portfolios.updateMany({
-        where: {
-          userId: dbUser.id, // Use database user ID
-          isDefault: true
-        },
-        data: {
-          isDefault: false
-        }
-      })
+      db.update(tables.portfolios)
+        .set({ isDefault: false })
+        .where(and(eq(tables.portfolios.userId, dbUser.id), eq(tables.portfolios.isDefault, true)))
+        .run()
     }
 
     // Update the portfolio
@@ -79,12 +72,11 @@ export default defineEventHandler(async (event) => {
       updateData.athDate = body.athDate ? new Date(body.athDate) : null
     }
 
-    const updatedPortfolio = await prisma.portfolios.update({
-      where: {
-        id: portfolioId
-      },
-      data: updateData
-    })
+    const updatedPortfolio = db.update(tables.portfolios)
+      .set(updateData)
+      .where(eq(tables.portfolios.id, portfolioId))
+      .returning()
+      .get()
 
     return {
       success: true,

@@ -1,4 +1,5 @@
-import prisma from '../../../../../lib/prisma'
+import { and, eq } from 'drizzle-orm'
+import db, { tables } from '../../../../../lib/db'
 import { getRequiredAuth } from '../../../../../lib/auth'
 import { z } from 'zod'
 
@@ -23,12 +24,9 @@ export default defineEventHandler(async (event) => {
   }
 
   // Verify portfolio belongs to user
-  const portfolio = await prisma.portfolios.findFirst({
-    where: {
-      id: portfolioId,
-      userId: dbUser.id
-    }
-  })
+  const portfolio = db.select().from(tables.portfolios)
+    .where(and(eq(tables.portfolios.id, portfolioId), eq(tables.portfolios.userId, dbUser.id)))
+    .get()
 
   if (!portfolio) {
     throw createError({
@@ -38,14 +36,9 @@ export default defineEventHandler(async (event) => {
   }
 
   // Verify holding exists
-  const holding = await prisma.holdings.findUnique({
-    where: {
-      portfolioId_symbol: {
-        portfolioId,
-        symbol
-      }
-    }
-  })
+  const holding = db.select().from(tables.holdings)
+    .where(and(eq(tables.holdings.portfolioId, portfolioId), eq(tables.holdings.symbol, symbol)))
+    .get()
 
   if (!holding) {
     throw createError({
@@ -111,15 +104,11 @@ export default defineEventHandler(async (event) => {
       // Don't update avgPrice here - let recalculation handle it
     }
 
-    const updatedHolding = await prisma.holdings.update({
-      where: {
-        portfolioId_symbol: {
-          portfolioId,
-          symbol
-        }
-      },
-      data: updateData
-    })
+    const updatedHolding = db.update(tables.holdings)
+      .set(updateData)
+      .where(eq(tables.holdings.id, holding.id))
+      .returning()
+      .get()
 
     // If disabling manual GAV, trigger recalculation to restore calculated GAV
     if (!useManualAvgPrice) {

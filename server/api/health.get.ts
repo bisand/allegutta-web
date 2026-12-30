@@ -1,4 +1,5 @@
-import prisma from '../lib/prisma'
+import { sql } from 'drizzle-orm'
+import db, { tables } from '../lib/db'
 
 // Health check endpoint for container orchestration
 export default defineEventHandler(async () => {
@@ -6,11 +7,11 @@ export default defineEventHandler(async () => {
   try {
     // Test database connection
     // Simple query to test database connectivity
-    await prisma.$queryRaw`SELECT 1 as health`
+    db.get(sql`SELECT 1`)
 
     // Test essential tables exist
-    const userCount = await prisma.users.count()
-    const portfolioCount = await prisma.portfolios.count()
+    const userCount = await db.$count(tables.users)
+    const portfolioCount = await db.$count(tables.portfolios)
 
     return {
       status: 'healthy',

@@ -2,7 +2,8 @@
  * Enhanced portfolio endpoint with ATH tracking and daily changes
  */
 
-import prisma from '../../../lib/prisma'
+import { eq } from 'drizzle-orm'
+import db, { tables } from '../../../lib/db'
 import { updatePortfolioAth } from '../../../lib/athTracker'
 import { getPortfolioSummary } from '../../../lib/holdings'
 
@@ -18,19 +19,7 @@ export default defineEventHandler(async (event) => {
     }
 
     // Get portfolio with ATH data and cash balance
-    const portfolio = await prisma.portfolios.findUnique({
-      where: { id: portfolioId },
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        currency: true,
-        updatedAt: true,
-        athValue: true,
-        athDate: true,
-        cashBalance: true
-      }
-    })
+    const portfolio = db.select().from(tables.portfolios).where(eq(tables.portfolios.id, portfolioId)).get()
 
     if (!portfolio) {
       throw createError({

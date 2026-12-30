@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Simple Database Initialization Script
-# No migrations - just push the current schema!
+# Applies the migrations in drizzle/. The server does the same when it starts.
 
 set -e
 
@@ -12,9 +12,9 @@ echo "=========================================="
 ENV=${1:-development}
 echo "📍 Environment: $ENV"
 
-# Check for schema file
-if [ ! -f "prisma/schema.prisma" ]; then
-    echo "❌ Error: prisma/schema.prisma not found"
+# Check for migrations
+if [ ! -d "drizzle" ]; then
+    echo "❌ Error: drizzle/ not found, run this from the project root"
     exit 1
 fi
 
@@ -69,74 +69,8 @@ if [ -f "$DB_PATH" ] && [ -s "$DB_PATH" ]; then
     fi
 fi
 
-# Production-safe schema update approach
-echo "🔄 Updating database schema (production-safe)..."
-echo "   ✅ Will preserve ALL existing data"
-echo "   ✅ Will add new tables/columns as needed"
-echo "   ❌ Will NEVER delete existing data"
-
-# Choose the right approach based on environment and database state
-if [ "$ENV" = "production" ] && [ "$HAS_DATA" = true ]; then
-    echo "🛡️  PRODUCTION MODE: Using safest approach for existing data"
-    
-    # For production with existing data, use the safest possible approach
-    if npx prisma db push; then
-        echo "✅ Schema updated successfully (production-safe)"
-    else
-        echo "❌ Schema update failed in production mode"
-        echo "🚨 Manual intervention required - database not modified"
-        exit 1
-    fi
-    
-elif [ "$DB_EXISTS" = false ]; then
-    echo "🆕 Creating new database from scratch"
-    
-    # For new databases, try Prisma first, fallback to SQL
-    if npx prisma db push; then
-        echo "✅ New database created successfully"
-    else
-        echo "⚠️  Prisma failed, trying SQL schema approach..."
-        if [ -f "prisma/schema.sql" ]; then
-            echo "📊 Creating database using SQL schema..."
-            sqlite3 "$DB_PATH" < prisma/schema.sql
-            echo "✅ Database created from SQL schema"
-        else
-            echo "❌ No SQL schema file found. Database creation failed."
-            exit 1
-        fi
-    fi
-    
-else
-    echo "🔄 Updating existing database (development/safe mode)"
-    
-    # For development or existing DBs without critical data
-    if npx prisma db push; then
-        echo "✅ Schema updated successfully"
-    else
-        echo "⚠️  Schema update failed, trying alternative approach..."
-        echo "❌ Manual schema update may be required"
-        exit 1
-    fi
-fi
-
-# Generate Prisma client
-echo "🔧 Generating Prisma client..."
-npx prisma generate
-
-# Verify database is working
-echo "🔍 Verifying database connection..."
-if npx prisma db execute --stdin <<< "SELECT 1;" > /dev/null 2>&1; then
-    echo "✅ Database is ready!"
-else
-    echo "⚠️  Database test query failed, but schema was pushed"
-fi
+echo "🔄 Applying migrations..."
+npx drizzle-kit migrate
 
 echo ""
 echo "🎉 Database initialization complete!"
-echo ""
-echo "📋 What was done:"
-echo "   • Schema pushed to database (no migrations needed)"
-echo "   • Prisma client generated"
-echo "   • Database connectivity verified"
-echo ""
-echo "💡 To reset database completely: rm $DB_PATH && ./scripts/init-db.sh $ENV"

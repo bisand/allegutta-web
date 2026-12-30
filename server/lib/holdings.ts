@@ -1,16 +1,18 @@
-import prisma from './prisma'
+import { asc, eq, inArray, or, sql } from 'drizzle-orm'
+import db, { tables } from './db'
 
 /** Holdings joined with market data, by ISIN first and symbol second */
 export async function getHoldingsWithMarketData(portfolioId: string) {
-  const holdings = await prisma.holdings.findMany({ where: { portfolioId }, orderBy: { symbol: 'asc' } })
-  const marketData = await prisma.market_data.findMany({
-    where: {
-      OR: [
-        { isin: { in: holdings.flatMap(h => h.isin ?? []) } },
-        { symbol: { in: holdings.map(h => h.symbol) } }
-      ]
-    }
-  })
+  const holdings = db.select().from(tables.holdings)
+    .where(eq(tables.holdings.portfolioId, portfolioId))
+    .orderBy(asc(tables.holdings.symbol))
+    .all()
+  const marketData = db.select().from(tables.marketData)
+    .where(or(
+      inArray(tables.marketData.isin, holdings.flatMap(h => h.isin ?? [])),
+      inArray(tables.marketData.symbol, holdings.map(h => h.symbol))
+    ))
+    .all()
 
   return holdings.map((holding) => {
     const md = marketData.find(m => m.isin === holding.isin) ?? marketData.find(m => m.symbol === holding.symbol)
@@ -31,11 +33,11 @@ export async function getHoldingsWithMarketData(portfolioId: string) {
 
 export async function getPortfolioSummary(portfolioId: string, cashBalance: number) {
   const holdings = await getHoldingsWithMarketData(portfolioId)
-  const flows = await prisma.transactions.groupBy({
-    by: ['type', 'symbol'],
-    where: { portfolioId },
-    _sum: { amount: true }
-  })
-  const summary = summarizePortfolio(holdings, cashBalance, flows.map(f => ({ type: f.type, symbol: f.symbol, amount: f._sum.amount ?? 0 })))
+  const flows = db.select({ type: tables.transactions.type, symbol: tables.transactions.symbol, amount: sql<number>`COALESCE(SUM(${tables.transactions.amount}), 0)` })
+    .from(tables.transactions)
+    .where(eq(tables.transactions.portfolioId, portfolioId))
+    .groupBy(tables.transactions.type, tables.transactions.symbol)
+    .all()
+  const summary = summarizePortfolio(holdings, cashBalance, flows)
   return { holdings, summary }
 }

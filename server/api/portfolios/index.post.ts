@@ -1,4 +1,4 @@
-import prisma from '../../lib/prisma'
+import db, { tables } from '../../lib/db'
 import { getRequiredAuth } from '../../lib/auth'
 
 // POST /api/portfolios - Create new portfolio
@@ -17,8 +17,8 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const portfolio = await prisma.portfolios.create({
-      data: {
+    const portfolio = db.insert(tables.portfolios)
+      .values({
         id: crypto.randomUUID(),
         name: body.name.trim(),
         description: body.description?.trim() || null,
@@ -28,8 +28,9 @@ export default defineEventHandler(async (event) => {
         athValue: body.athValue || null,
         athDate: body.athDate ? new Date(body.athDate) : null,
         updatedAt: new Date()
-      }
-    })
+      })
+      .returning()
+      .get()
 
     return {
       success: true,

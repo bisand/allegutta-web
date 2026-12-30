@@ -1,4 +1,5 @@
-import prisma from '../../../../lib/prisma'
+import { and, eq } from 'drizzle-orm'
+import db, { tables } from '../../../../lib/db'
 import { getRequiredAuth } from '../../../../lib/auth'
 import { updateCashBalance, updateSecurityHoldings } from '../../../../lib/portfolioCalculations'
 
@@ -18,12 +19,9 @@ export default defineEventHandler(async (event) => {
 
   try {
     // Verify portfolio belongs to user
-    const portfolio = await prisma.portfolios.findFirst({
-      where: {
-        id: portfolioId,
-        userId: dbUser.id // Use database user ID
-      }
-    })
+    const portfolio = db.select().from(tables.portfolios)
+      .where(and(eq(tables.portfolios.id, portfolioId), eq(tables.portfolios.userId, dbUser.id)))
+      .get()
 
     if (!portfolio) {
       throw createError({
@@ -33,12 +31,9 @@ export default defineEventHandler(async (event) => {
     }
 
     // Verify transaction belongs to this portfolio
-    const transaction = await prisma.transactions.findFirst({
-      where: {
-        id: transactionId,
-        portfolioId: portfolioId
-      }
-    })
+    const transaction = db.select().from(tables.transactions)
+      .where(and(eq(tables.transactions.id, transactionId), eq(tables.transactions.portfolioId, portfolioId)))
+      .get()
 
     if (!transaction) {
       throw createError({
@@ -48,11 +43,7 @@ export default defineEventHandler(async (event) => {
     }
 
     // Delete the transaction
-    await prisma.transactions.delete({
-      where: {
-        id: transactionId
-      }
-    })
+    db.delete(tables.transactions).where(eq(tables.transactions.id, transactionId)).run()
 
     // Recalculate holdings for the affected symbol
     if (transaction.symbol !== 'CASH') {

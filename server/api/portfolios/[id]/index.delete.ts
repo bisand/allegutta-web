@@ -1,4 +1,5 @@
-import prisma from '../../../lib/prisma'
+import { and, eq } from 'drizzle-orm'
+import db, { tables } from '../../../lib/db'
 import { getRequiredAuth } from '../../../lib/auth'
 
 // DELETE /api/portfolios/[id] - Delete portfolio
@@ -16,12 +17,9 @@ export default defineEventHandler(async (event) => {
 
   try {
     // Verify portfolio belongs to user
-    const portfolio = await prisma.portfolios.findFirst({
-      where: {
-        id: portfolioId,
-        userId: dbUser.id // Use database user ID
-      }
-    })
+    const portfolio = db.select().from(tables.portfolios)
+      .where(and(eq(tables.portfolios.id, portfolioId), eq(tables.portfolios.userId, dbUser.id)))
+      .get()
 
     if (!portfolio) {
       throw createError({
@@ -39,11 +37,7 @@ export default defineEventHandler(async (event) => {
     }
 
     // Delete the portfolio (this will cascade delete transactions and holdings)
-    await prisma.portfolios.delete({
-      where: {
-        id: portfolioId
-      }
-    })
+    db.delete(tables.portfolios).where(eq(tables.portfolios.id, portfolioId)).run()
 
     return { success: true }
   } catch (error) {

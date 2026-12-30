@@ -1,9 +1,8 @@
 import { MarketDataWorkerV2 } from '~~/server/lib/marketDataWorkerV2'
-import prisma from '~~/server/lib/prisma'
 
 export default defineEventHandler(async (_event) => {
   try {
-    const worker = new MarketDataWorkerV2(prisma)
+    const worker = new MarketDataWorkerV2()
 
     console.log('Testing new MarketData structure...')
     await worker.updateAllMarketData()

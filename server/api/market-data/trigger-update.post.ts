@@ -1,13 +1,12 @@
 import { defineEventHandler, readBody } from 'h3'
 import { MarketDataWorkerV2 } from '~~/server/lib/marketDataWorkerV2'
-import prisma from '~~/server/lib/prisma'
 
 export default defineEventHandler(async (event) => {
   try {
     const body = await readBody(event)
     const portfolioId = body?.portfolioId
 
-    const worker = new MarketDataWorkerV2(prisma)
+    const worker = new MarketDataWorkerV2()
 
     if (portfolioId) {
       console.log(`Manually triggering market data update for portfolio: ${portfolioId}`)
