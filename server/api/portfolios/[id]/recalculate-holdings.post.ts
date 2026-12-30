@@ -1,7 +1,7 @@
-import { and, asc, eq, ne } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import db, { tables } from '../../../lib/db'
 import { getRequiredAuth } from '../../../lib/auth'
-import { updateCashBalance, updateSecurityHoldings } from '../../../lib/portfolioCalculations'
+import { updateCashBalance, updateHoldings } from '../../../lib/portfolioCalculations'
 import { updatePortfolioAth } from '../../../lib/athTracker'
 import { getPortfolioSummary } from '../../../lib/holdings'
 
@@ -36,18 +36,7 @@ export default defineEventHandler(async (event) => {
     // First, update the cash balance for the portfolio
     await updateCashBalance(portfolioId)
 
-    // Get all unique symbols in the portfolio (excluding cash symbols)
-    const uniqueSymbols = db.selectDistinct({ symbol: tables.transactions.symbol }).from(tables.transactions)
-      .where(and(eq(tables.transactions.portfolioId, portfolioId), ne(tables.transactions.symbol, 'CASH')))
-      .all()
-
-    console.log(`📊 Found ${uniqueSymbols.length} unique securities to recalculate`)
-
-    // Recalculate holdings for each security (no cash symbols)
-    for (const { symbol } of uniqueSymbols) {
-      console.log(`🔄 Recalculating holdings for: ${symbol}`)
-      await updateSecurityHoldings(portfolioId, symbol)
-    }
+    updateHoldings(portfolioId)
 
     // Get the updated portfolio with cash balance
     const portfolio = db.select().from(tables.portfolios).where(eq(tables.portfolios.id, portfolioId)).get()
@@ -70,7 +59,7 @@ export default defineEventHandler(async (event) => {
       success: true,
       message: 'Holdings and cash balance recalculated successfully',
       portfolioId,
-      symbolsProcessed: uniqueSymbols.length,
+      symbolsProcessed: allHoldings.length,
       cashBalance: portfolio?.cashBalance || 0,
       holdings: allHoldings.map((h) => ({
         symbol: h.symbol,

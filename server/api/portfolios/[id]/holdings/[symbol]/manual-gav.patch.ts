@@ -112,8 +112,8 @@ export default defineEventHandler(async (event) => {
 
     // If disabling manual GAV, trigger recalculation to restore calculated GAV
     if (!useManualAvgPrice) {
-      const { updateSecurityHoldings } = await import('../../../../../lib/portfolioCalculations')
-      await updateSecurityHoldings(portfolioId, symbol)
+      const { updateHoldings } = await import('../../../../../lib/portfolioCalculations')
+      updateHoldings(portfolioId)
     }
 
     return {

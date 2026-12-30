@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import db, { tables } from '../../../../lib/db'
 import { getRequiredAuth } from '../../../../lib/auth'
-import { updateCashBalance, updateSecurityHoldings } from '../../../../lib/portfolioCalculations'
+import { updateCashBalance, updateHoldings } from '../../../../lib/portfolioCalculations'
 
 // DELETE /api/portfolios/[id]/transactions/[transactionId] - Delete a transaction
 export default defineEventHandler(async (event) => {
@@ -45,10 +45,7 @@ export default defineEventHandler(async (event) => {
     // Delete the transaction
     db.delete(tables.transactions).where(eq(tables.transactions.id, transactionId)).run()
 
-    // Recalculate holdings for the affected symbol
-    if (transaction.symbol !== 'CASH') {
-      await updateSecurityHoldings(portfolioId, transaction.symbol)
-    }
+    updateHoldings(portfolioId)
 
     // Always recalculate cash balance after any transaction
     await updateCashBalance(portfolioId)

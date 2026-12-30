@@ -74,28 +74,23 @@ GET /api/portfolios/{portfolioId}/analyze-instruments
 }
 ```
 
-### Apply Smart Relationship Calculations
+### Recalculate and compare
 ```bash
 POST /api/portfolios/{portfolioId}/recalculate-instruments
 Content-Type: application/json
 
 {
-  "symbols": ["DNB", "DNBH", "TOM", "TOM OLD", "KOA", "KOA T-RETT/X"]
+  "symbols": ["DNB", "TOM"]
 }
 ```
 
-**Returns before/after comparison with combined cost basis calculations.**
+Recalculates the whole portfolio and returns before/after for the given symbols.
 
-## How It Works
+## Cost basis
 
-1. **Analysis Phase**: System analyzes all symbol pairs in portfolio using multi-criteria scoring
-2. **Grouping Phase**: High-confidence relationships are grouped into instrument families  
-3. **Calculation Phase**: Combined cost basis calculated across all related instruments
-4. **FIFO Integration**: Enhanced FIFO logic preserves lot tracking across relationships
+The analysis above is only informational. The cost basis does not use it: `server/lib/fifo.ts` runs first in, first out over all transactions, and moves the lots to the new symbol when an outgoing entry (`EXCHANGE_OUT`, or `LIQUIDATION` without payment) and an incoming one (`EXCHANGE_IN`, `SPIN_OFF_IN`) share date and verification number.
 
-## Expected Results
-
-### DNB Bank (191 shares @ 118.13)
+## DNB Bank (191 shares @ 118.13)
 - **Before**: DNB and DNBH calculated separately
 - **After**: Combined cost basis from all DNB + DNBH transactions
 - **Result**: GAV matches broker statements

@@ -1,7 +1,7 @@
-import { and, eq, lt, ne, sql } from 'drizzle-orm'
+import { and, eq, lt, sql } from 'drizzle-orm'
 import db, { eqOrNull, tables } from '../../../../lib/db'
 import { getRequiredAuth } from '../../../../lib/auth'
-import { updateCashBalance, updateSecurityHoldings } from '../../../../lib/portfolioCalculations'
+import { updateCashBalance, updateHoldings } from '../../../../lib/portfolioCalculations'
 
 interface CSVRow {
   [key: string]: string
@@ -395,15 +395,7 @@ export default defineEventHandler(async (event) => {
       // Update cash balance first
       await updateCashBalance(portfolioId)
 
-      // Get all unique symbols to recalculate holdings
-      const uniqueSymbols = db.selectDistinct({ symbol: tables.transactions.symbol }).from(tables.transactions)
-        .where(and(eq(tables.transactions.portfolioId, portfolioId), ne(tables.transactions.symbol, 'CASH')))
-        .all()
-
-      // Recalculate holdings for each security
-      for (const { symbol } of uniqueSymbols) {
-        await updateSecurityHoldings(portfolioId, symbol)
-      }
+      updateHoldings(portfolioId)
 
       console.log(`✅ Import holdings update completed`)
     }

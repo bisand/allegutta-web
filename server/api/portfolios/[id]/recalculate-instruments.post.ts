@@ -1,5 +1,5 @@
 import { getRequiredAuth } from '../../../lib/auth'
-import { updateSecurityHoldings } from '../../../lib/portfolioCalculations'
+import { updateHoldings } from '../../../lib/portfolioCalculations'
 import { and, eq } from 'drizzle-orm'
 import db, { tables } from '../../../lib/db'
 
@@ -30,27 +30,18 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    console.log(`🔄 Recalculating instruments with relationship system: ${symbols.join(', ')}`)
-    
+    const holdingOf = (symbol: string) => db.select().from(tables.holdings)
+      .where(and(eq(tables.holdings.portfolioId, portfolioId), eq(tables.holdings.symbol, symbol)))
+      .get()
+
+    const before = new Map(symbols.map(symbol => [symbol, holdingOf(symbol)]))
+    updateHoldings(portfolioId)
+
     const results = []
-    
-    // Recalculate each symbol (the new system will handle relationships automatically)
     for (const symbol of symbols) {
-      console.log(`\n📊 Processing ${symbol}...`)
-      
-      // Get holding before recalculation
-      const beforeHolding = db.select().from(tables.holdings)
-        .where(and(eq(tables.holdings.portfolioId, portfolioId), eq(tables.holdings.symbol, symbol)))
-        .get()
-      
-      // Recalculate with new relationship system
-      await updateSecurityHoldings(portfolioId, symbol)
-      
-      // Get holding after recalculation
-      const afterHolding = db.select().from(tables.holdings)
-        .where(and(eq(tables.holdings.portfolioId, portfolioId), eq(tables.holdings.symbol, symbol)))
-        .get()
-      
+      const beforeHolding = before.get(symbol)
+      const afterHolding = holdingOf(symbol)
+
       results.push({
         symbol,
         before: beforeHolding ? {
@@ -71,7 +62,7 @@ export default defineEventHandler(async (event) => {
     
     return {
       success: true,
-      message: `Recalculated ${symbols.length} instruments with relationship system`,
+      message: `Recalculated ${symbols.length} instruments`,
       results
     }
 
