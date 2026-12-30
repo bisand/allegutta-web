@@ -5,8 +5,8 @@
 This is a **Nuxt 4** portfolio management application with a unique **client/server separation**:
 
 - **Client code**: `app/` directory (pages, components, stores, composables)
-- **Server API**: `server/` directory (Nitro backend with Prisma ORM)
-- **Database**: SQLite (dev) with Prisma migrations in `prisma/`
+- **Server API**: `server/` directory (Nitro backend with Drizzle ORM)
+- **Database**: SQLite with migrations in `drizzle/`
 
 The app uses **dual authentication modes**:
 
@@ -46,8 +46,8 @@ The app uses **dual authentication modes**:
 
 ```bash
 # Database operations
-npx prisma db push            # Apply schema changes
-npx prisma generate           # Regenerate client after schema changes
+pnpm db:generate              # Create a migration after changing server/lib/schema.ts
+pnpm db:migrate               # Apply migrations (the server also does this on startup)
 
 # Development
 Assume that the development server is alvays running in debug mode in the background
@@ -86,7 +86,7 @@ curl -X POST localhost:3000/api/market-data/update    # Manual price update
 
 - `server/lib/portfolioCalculations.ts` - Holdings calculation engine
 - `app/stores/portfolio.ts` - Client state management (542 lines)
-- `prisma/schema.prisma` - Complete data model
+- `server/lib/schema.ts` - Complete data model
 - `nuxt.config.ts` - Module configuration and runtime config
 
 ## Common Gotchas

@@ -1,5 +1,7 @@
 # 🚀 Deployment Guide: SQLite Persistence Strategies
 
+> The app opens a local SQLite file with `better-sqlite3`. The Cloudflare D1 and Turso options below need another Drizzle driver in `server/lib/db.ts` before they work.
+
 ## 📊 Overview
 
 This guide covers different strategies for deploying AlleGutta with persistent SQLite storage across various platforms.
@@ -115,37 +117,6 @@ turso db show allegutta-production
 NUXT_DATABASE_URL="libsql://your-database-url.turso.io?authToken=your-auth-token"
 ```
 
-### Option B: PlanetScale (MySQL)
-
-1. **Update Prisma schema:**
-```prisma
-datasource db {
-  provider = "mysql"
-  url      = env("NUXT_DATABASE_URL")
-  relationMode = "prisma"
-}
-```
-
-2. **Set environment variables:**
-```bash
-NUXT_DATABASE_URL="mysql://username:password@host:port/database?sslaccept=strict"
-```
-
-### Option C: Neon (PostgreSQL)
-
-1. **Update Prisma schema:**
-```prisma
-datasource db {
-  provider = "postgresql"
-  url      = env("NUXT_DATABASE_URL")
-}
-```
-
-2. **Set environment variables:**
-```bash
-NUXT_DATABASE_URL="postgresql://username:password@host:port/database?sslmode=require"
-```
-
 ---
 
 ## 🔧 Database Migration Strategy
@@ -154,23 +125,6 @@ NUXT_DATABASE_URL="postgresql://username:password@host:port/database?sslmode=req
 ```bash
 # In container startup
 ./scripts/init-db.sh docker
-```
-
-### For Cloudflare D1:
-```bash
-# Generate SQL schema
-npx prisma db push --force-reset
-npx prisma db push --preview-feature
-
-# Apply to D1
-wrangler d1 execute allegutta-production --file=./migrations/schema.sql
-```
-
-### For Vercel (external DB):
-```bash
-# Set build command in vercel.json
-npx prisma db push
-npm run build
 ```
 
 ---

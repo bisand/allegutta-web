@@ -192,7 +192,7 @@ The application includes:
 ## Migration Notes
 
 When upgrading versions:
-1. Database migrations are automatic (Prisma)
+1. Database migrations run when the server starts (Drizzle)
 2. Volume data persists across container updates
 3. Zero-downtime rolling updates supported
 4. Rollback capability included in Swarm config

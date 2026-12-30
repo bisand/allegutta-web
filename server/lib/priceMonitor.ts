@@ -1,3 +1,5 @@
+import db, { tables } from './db'
+
 /**
  * Price Alert and Monitoring System
  * Detects when prices deviate significantly from expected ranges
@@ -76,18 +78,7 @@ export function analyzeMarketData(data: {
  * Scans all market data for issues
  */
 export async function scanMarketDataForIssues(): Promise<PriceAlert[]> {
-  const prisma = (await import('./prisma')).default
-
-  const marketData = await prisma.market_data.findMany({
-    select: {
-      symbol: true,
-      isin: true,
-      currentPrice: true,
-      currency: true,
-      exchange: true,
-      symbolYahoo: true
-    }
-  })
+  const marketData = db.select().from(tables.marketData).all()
 
   const allAlerts: PriceAlert[] = []
 
@@ -119,8 +110,7 @@ export async function generateMarketDataHealthReport(): Promise<{
   const alerts = await scanMarketDataForIssues()
   const criticalIssues = alerts.filter(a => a.severity === 'CRITICAL').length
 
-  const prisma = (await import('./prisma')).default
-  const totalRecords = await prisma.market_data.count()
+  const totalRecords = await db.$count(tables.marketData)
   const healthyRecords = totalRecords - alerts.length
 
   return {

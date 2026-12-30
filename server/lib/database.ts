@@ -1,87 +1,15 @@
-import prisma from './prisma'
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
+import db from './db'
 import { migrateCashNamingConvention } from './cashMigration'
 
-/**
- * Simple Database Schema Verifier
- * Ensures database schema is up to date on application startup
- * No migrations - just checks and updates as needed
- */
-
+/** Applies pending migrations from drizzle/, relative to where the server is started. Creates the tables in an empty database. */
 export async function initializeDatabase() {
-  const isProduction = process.env.NODE_ENV === 'production'
-  
-  if (isProduction) {
-    console.log('� Verifying production database schema...')
-  } else {
-    console.log('�🔄 Initializing database schema...')
-  }
-  
+  if (process.env.NUXT_AUTO_DB_UPDATE !== 'false') migrate(db, { migrationsFolder: 'drizzle' })
+
   try {
-    // Test basic connectivity
-    await prisma.$connect()
-    console.log('✅ Database connection established')
-    
-    // Simple schema verification - try to access each main table
-    const tables = ['users', 'portfolios', 'transactions', 'holdings', 'market_data']
-    const missingTables: string[] = []
-    
-    for (const table of tables) {
-      try {
-        // @ts-expect-error - We're testing table existence
-        await prisma[table].findFirst()
-        console.log(`✅ Table '${table}' is accessible`)
-      } catch (error) {
-        const err = error as { code?: string; message?: string }
-        if (err.code === 'P2021' || err.message?.includes('does not exist')) {
-          console.log(`⚠️  Table '${table}' needs schema update`)
-          missingTables.push(table)
-        } else {
-          // Other errors are ok (empty tables, etc.)
-          console.log(`✅ Table '${table}' structure is valid`)
-        }
-      }
-    }
-    
-    if (missingTables.length > 0) {
-      const errorMsg = `Database schema is outdated. Missing tables: ${missingTables.join(', ')}`
-      
-      if (isProduction) {
-        throw new Error(`${errorMsg}. Run: ./scripts/deploy-production.sh`)
-      } else {
-        throw new Error(`${errorMsg}. Run: pnpm db:push`)
-      }
-    }
-    
-    console.log('✅ Database schema verification complete')
-    
-    // Run data migrations after schema verification
-    try {
-      await migrateCashNamingConvention(prisma)
-    } catch (migrationError) {
-      console.error('⚠️  Data migration warning:', migrationError)
-      // Don't fail startup for migration issues - just log them
-    }
-    
-    return prisma
-    
-  } catch (error) {
-    const err = error as { message?: string }
-    console.error('❌ Database initialization failed:', err.message)
-    
-    if (err.message?.includes('schema update') || err.message?.includes('outdated')) {
-      console.log('')
-      if (isProduction) {
-        console.log('🔧 To fix this in production:')
-        console.log('   1. Run: ./scripts/deploy-production.sh')
-        console.log('   2. Or manually: ./scripts/init-db.sh production')
-      } else {
-        console.log('🔧 To fix this in development:')
-        console.log('   1. Run: pnpm db:push')
-        console.log('   2. Or run: ./scripts/init-db.sh')
-      }
-      console.log('')
-    }
-    
-    throw error
+    await migrateCashNamingConvention()
+  } catch (migrationError) {
+    // Don't fail startup for data migration issues - just log them
+    console.error('⚠️  Data migration warning:', migrationError)
   }
 }

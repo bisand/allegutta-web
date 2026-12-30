@@ -1,4 +1,5 @@
-import type { PrismaClient } from '@prisma/client'
+import { eq, like } from 'drizzle-orm'
+import db, { tables } from './db'
 
 /**
  * CASH naming convention migration
@@ -13,26 +14,14 @@ interface MigrationResult {
   alreadyMigrated: boolean
 }
 
-export async function migrateCashNamingConvention(prisma: PrismaClient): Promise<MigrationResult> {
+export async function migrateCashNamingConvention(): Promise<MigrationResult> {
   console.log('🔄 Checking CASH naming convention migration...')
   
   try {
     // Check if migration is needed by looking for CASH_* patterns
-    const cashTransactionsCount = await prisma.transactions.count({
-      where: {
-        symbol: {
-          startsWith: 'CASH_'
-        }
-      }
-    })
+    const cashTransactionsCount = await db.$count(tables.transactions, like(tables.transactions.symbol, 'CASH_%'))
     
-    const cashHoldingsCount = await prisma.holdings.count({
-      where: {
-        symbol: {
-          startsWith: 'CASH_'
-        }
-      }
-    })
+    const cashHoldingsCount = await db.$count(tables.holdings, like(tables.holdings.symbol, 'CASH_%'))
     
     if (cashTransactionsCount === 0 && cashHoldingsCount === 0) {
       console.log('✅ CASH naming convention migration not needed (already up-to-date)')
@@ -46,50 +35,18 @@ export async function migrateCashNamingConvention(prisma: PrismaClient): Promise
     console.log(`📊 Found ${cashTransactionsCount} CASH_* transactions and ${cashHoldingsCount} CASH_* holdings to migrate`)
     
     // Validate existing data before migration
-    await validateCashData(prisma)
+    await validateCashData()
     
     // Perform the migration in a transaction
-    const result = await prisma.$transaction(async (tx) => {
-      let transactionsUpdated = 0
-      let holdingsUpdated = 0
-      
-      // Update transactions
-      if (cashTransactionsCount > 0) {
-        const transactionResult = await tx.transactions.updateMany({
-          where: {
-            symbol: {
-              startsWith: 'CASH_'
-            }
-          },
-          data: {
-            symbol: 'CASH'
-          }
-        })
-        transactionsUpdated = transactionResult.count
-        console.log(`✅ Updated ${transactionsUpdated} transactions from CASH_* to CASH`)
-      }
-      
-      // Update holdings
-      if (cashHoldingsCount > 0) {
-        const holdingResult = await tx.holdings.updateMany({
-          where: {
-            symbol: {
-              startsWith: 'CASH_'
-            }
-          },
-          data: {
-            symbol: 'CASH'
-          }
-        })
-        holdingsUpdated = holdingResult.count
-        console.log(`✅ Updated ${holdingsUpdated} holdings from CASH_* to CASH`)
-      }
-      
+    const result = db.transaction((tx) => {
+      const transactionsUpdated = tx.update(tables.transactions).set({ symbol: 'CASH' }).where(like(tables.transactions.symbol, 'CASH_%')).run().changes
+      const holdingsUpdated = tx.update(tables.holdings).set({ symbol: 'CASH' }).where(like(tables.holdings.symbol, 'CASH_%')).run().changes
+      console.log(`✅ Updated ${transactionsUpdated} transactions and ${holdingsUpdated} holdings from CASH_* to CASH`)
       return { transactionsUpdated, holdingsUpdated }
     })
     
     // Verify migration success
-    await verifyMigration(prisma)
+    await verifyMigration()
     
     console.log('✅ CASH naming convention migration completed successfully')
     return {
@@ -103,20 +60,9 @@ export async function migrateCashNamingConvention(prisma: PrismaClient): Promise
   }
 }
 
-async function validateCashData(prisma: PrismaClient): Promise<void> {
+async function validateCashData(): Promise<void> {
   // Get all CASH_* transactions to validate consistency
-  const cashTransactions = await prisma.transactions.findMany({
-    where: {
-      symbol: {
-        startsWith: 'CASH_'
-      }
-    },
-    select: {
-      id: true,
-      symbol: true,
-      currency: true
-    }
-  })
+  const cashTransactions = db.select().from(tables.transactions).where(like(tables.transactions.symbol, 'CASH_%')).all()
   
   const inconsistencies: string[] = []
   
@@ -130,18 +76,7 @@ async function validateCashData(prisma: PrismaClient): Promise<void> {
   }
   
   // Get all CASH_* holdings to validate consistency
-  const cashHoldings = await prisma.holdings.findMany({
-    where: {
-      symbol: {
-        startsWith: 'CASH_'
-      }
-    },
-    select: {
-      id: true,
-      symbol: true,
-      currency: true
-    }
-  })
+  const cashHoldings = db.select().from(tables.holdings).where(like(tables.holdings.symbol, 'CASH_%')).all()
   
   for (const holding of cashHoldings) {
     const expectedCurrency = holding.symbol.replace('CASH_', '')
@@ -158,23 +93,11 @@ async function validateCashData(prisma: PrismaClient): Promise<void> {
   }
 }
 
-async function verifyMigration(prisma: PrismaClient): Promise<void> {
+async function verifyMigration(): Promise<void> {
   // Check that no CASH_* symbols remain
-  const remainingCashTransactions = await prisma.transactions.count({
-    where: {
-      symbol: {
-        startsWith: 'CASH_'
-      }
-    }
-  })
+  const remainingCashTransactions = await db.$count(tables.transactions, like(tables.transactions.symbol, 'CASH_%'))
   
-  const remainingCashHoldings = await prisma.holdings.count({
-    where: {
-      symbol: {
-        startsWith: 'CASH_'
-      }
-    }
-  })
+  const remainingCashHoldings = await db.$count(tables.holdings, like(tables.holdings.symbol, 'CASH_%'))
   
   if (remainingCashTransactions > 0 || remainingCashHoldings > 0) {
     throw new Error(
@@ -183,17 +106,9 @@ async function verifyMigration(prisma: PrismaClient): Promise<void> {
   }
   
   // Count new CASH entries
-  const newCashTransactions = await prisma.transactions.count({
-    where: {
-      symbol: 'CASH'
-    }
-  })
+  const newCashTransactions = await db.$count(tables.transactions, eq(tables.transactions.symbol, 'CASH'))
   
-  const newCashHoldings = await prisma.holdings.count({
-    where: {
-      symbol: 'CASH'
-    }
-  })
+  const newCashHoldings = await db.$count(tables.holdings, eq(tables.holdings.symbol, 'CASH'))
   
   console.log(`📊 Migration verification: ${newCashTransactions} CASH transactions, ${newCashHoldings} CASH holdings`)
 }

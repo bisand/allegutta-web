@@ -1,5 +1,4 @@
 import { MarketDataWorkerV2 } from '../lib/marketDataWorkerV2'
-import prisma from '../lib/prisma'
 
 let globalWorker: MarketDataWorkerV2 | null = null
 
@@ -15,7 +14,7 @@ export default defineNitroPlugin(async (nitroApp) => {
     console.log('Starting Yahoo Finance market data background worker...')
 
     try {
-      globalWorker = new MarketDataWorkerV2(prisma)
+      globalWorker = new MarketDataWorkerV2()
 
       // Enforce minimum interval of 15 seconds (0.25 minutes) to prevent API abuse
       const MIN_INTERVAL_MINUTES = 0.25 // 15 seconds

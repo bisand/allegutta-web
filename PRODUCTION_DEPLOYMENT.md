@@ -2,7 +2,7 @@
 
 ## Overview
 
-AlleGutta uses a **production-safe database strategy** that **NEVER destroys data** during deployments. All updates are additive and include automatic backups.
+AlleGutta updates its database with versioned migrations. The deployment script takes a backup first.
 
 ## 🚀 Production Deployment Process
 
@@ -16,7 +16,7 @@ AlleGutta uses a **production-safe database strategy** that **NEVER destroys dat
 This script automatically:
 1. ✅ **Creates backup** before any changes
 2. ✅ **Validates existing database**
-3. ✅ **Updates schema safely** (additive only)
+3. ✅ **Applies new migrations**
 4. ✅ **Verifies deployment** success
 5. ✅ **Provides rollback instructions** if needed
 
@@ -32,23 +32,19 @@ If you prefer manual control:
 ./scripts/init-db.sh production
 
 # 3. Verify everything works
-npx prisma db execute --stdin <<< "SELECT 1;"
+sqlite3 "${NUXT_DATABASE_URL#file:}" "SELECT 1;"
 ```
 
 ## 🛡️ Data Safety Guarantees
 
 ### ✅ What WILL Happen
-- ✅ **New tables** will be created
-- ✅ **New columns** will be added to existing tables
+- ✅ **Migrations** in `drizzle/` that have not run yet are applied, in order
 - ✅ **All existing data** will be preserved
 - ✅ **Automatic backup** before any changes
 - ✅ **Schema validation** before deployment
 
-### ❌ What will NEVER Happen
-- ❌ **Existing data** will NEVER be deleted
-- ❌ **Existing columns** will NEVER be removed
-- ❌ **Tables** will NEVER be dropped
-- ❌ **Destructive operations** will NEVER run automatically
+### ⚠️ Review before deploying
+- A migration does exactly what its SQL says. Read every new file in `drizzle/`, since Drizzle can generate statements that rebuild or drop tables.
 
 ## 🔄 Deployment Scenarios
 
@@ -116,20 +112,17 @@ cp ./backups/portfolio_backup_production_TIMESTAMP.db /app/data/portfolio.db
 If you see "column already exists" errors:
 ```bash
 # This is usually safe - the schema is already up to date
-npx prisma db execute --stdin <<< "SELECT 1;"  # Test connectivity
+sqlite3 "${NUXT_DATABASE_URL#file:}" "SELECT 1;"  # Test connectivity
 ```
 
 ## 🔍 Health Checks
 
 ### Pre-Deployment Checks
 ```bash
-# 1. Verify schema is valid
-npx prisma validate
-
-# 2. Test current database
+# 1. Test current database
 sqlite3 $NUXT_DATABASE_URL ".tables"
 
-# 3. Check disk space
+# 2. Check disk space
 df -h
 ```
 
@@ -155,8 +148,7 @@ sqlite3 $NUXT_DATABASE_URL "
 
 The application automatically logs database status on startup:
 - ✅ **Connection status**
-- ✅ **Table accessibility**
-- ✅ **Schema validation results**
+- ✅ **Migrations applied**
 - ⚠️ **Any issues found**
 
 Watch application logs for these messages during deployment.

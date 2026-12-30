@@ -1,15 +1,14 @@
-import prisma from '../../../lib/prisma'
+import { eq } from 'drizzle-orm'
+import db, { tables } from '../../../lib/db'
 
 // GET /api/public/portfolios/[id] - Get public portfolio info
 export default defineEventHandler(async (event) => {
 
-  const portfolioId = getRouterParam(event, 'id')
+  const portfolioId = getRouterParam(event, 'id')!
 
   try {
     // Verify portfolio exists (no auth required for public portfolios)
-    const portfolio = await prisma.portfolios.findUnique({
-      where: { id: portfolioId }
-    })
+    const portfolio = db.select().from(tables.portfolios).where(eq(tables.portfolios.id, portfolioId)).get()
 
     if (!portfolio) {
       throw createError({

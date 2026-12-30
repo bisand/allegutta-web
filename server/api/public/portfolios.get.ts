@@ -1,27 +1,25 @@
-import prisma from '../../lib/prisma'
+import { desc } from 'drizzle-orm'
+import db, { tables } from '../../lib/db'
 
 // GET /api/public/portfolios - Get all public portfolios (no auth required)
 export default defineEventHandler(async (event) => {
 
   try {
-    const portfolios = await prisma.portfolios.findMany({
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        isDefault: true,
-        currency: true,
-        cashBalance: true,
-        athValue: true,
-        athDate: true,
-        createdAt: true,
-        updatedAt: true,
-        // Don't include userId for public view
-      },
-      orderBy: {
-        isDefault: 'desc'
-      }
-    })
+    const portfolios = db.select({
+      id: tables.portfolios.id,
+      name: tables.portfolios.name,
+      description: tables.portfolios.description,
+      isDefault: tables.portfolios.isDefault,
+      currency: tables.portfolios.currency,
+      cashBalance: tables.portfolios.cashBalance,
+      athValue: tables.portfolios.athValue,
+      athDate: tables.portfolios.athDate,
+      createdAt: tables.portfolios.createdAt,
+      updatedAt: tables.portfolios.updatedAt
+      // Don't include userId for privacy
+    }).from(tables.portfolios)
+      .orderBy(desc(tables.portfolios.isDefault))
+      .all()
 
     return {
       success: true,

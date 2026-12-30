@@ -1,6 +1,7 @@
 // API endpoint to check if portfolio data has changed
 import { defineEventHandler, getRouterParam } from 'h3'
-import prisma from '../../../lib/prisma'
+import { eq } from 'drizzle-orm'
+import db, { tables } from '../../../lib/db'
 import { getHoldingsWithMarketData } from '../../../lib/holdings'
 
 export default defineEventHandler(async (event) => {
@@ -14,10 +15,7 @@ export default defineEventHandler(async (event) => {
     }
 
     // Get the portfolio to ensure it exists
-    const portfolio = await prisma.portfolios.findUnique({
-      where: { id: portfolioId },
-      select: { updatedAt: true }
-    })
+    const portfolio = db.select().from(tables.portfolios).where(eq(tables.portfolios.id, portfolioId)).get()
 
     if (!portfolio) {
       throw createError({

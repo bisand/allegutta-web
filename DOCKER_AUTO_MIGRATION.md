@@ -12,19 +12,9 @@ When your Docker container starts in production, the database will **automatical
 3. 🔍 **Initial database check** (optional pre-check)
 4. 🚀 **Nuxt application starts**
 5. 🔌 **Database plugin activates** (`server/plugins/database-init.ts`)
-6. 🛡️ **Production-safe auto-migration**:
-   - ✅ **Detects existing data**
-   - ✅ **Creates automatic backup**
-   - ✅ **Updates schema safely**
-   - ✅ **Preserves all data**
-   - ✅ **Logs everything**
+6. 🛡️ **New migrations in `drizzle/` are applied** in order, and an empty database gets its tables
 
-### **Safety Guarantees**
-- 🛡️ **NEVER deletes data** - only adds tables/columns
-- 📦 **Automatic backup** before any changes
-- 🔍 **Validates schema** before proceeding
-- ⚠️ **Graceful fallback** if issues occur
-- 📝 **Comprehensive logging** for monitoring
+The container does **not** take a backup first. Back up the volume before you deploy a version with a new migration. See `DATABASE_STRATEGY.md`.
 
 ## 🐳 **Docker Deployment Commands**
 
@@ -73,7 +63,6 @@ services:
       - "3000:3000"
     volumes:
       - allegutta_data:/app/data
-      - allegutta_backups:/app/backups
     environment:
       - NODE_ENV=production
       - NUXT_DATABASE_URL=file:/app/data/portfolio.db
@@ -82,7 +71,6 @@ services:
 
 volumes:
   allegutta_data:
-  allegutta_backups:
 ```
 
 ## ⚙️ **Environment Variables**
@@ -97,52 +85,13 @@ volumes:
 
 ## 📋 **Startup Logs to Monitor**
 
-### **Successful Auto-Migration**
 ```
-🚀 Starting AlleGutta production setup...
 ✅ NUXT_DATABASE_URL is configured
-📊 Checking database status and setting up schema...
-🔄 Running production-safe database initialization...
-📊 Existing database found: /app/data/portfolio.db
-📋 Database contains existing tables
-   📊 Table 'users': 150 records
-   📊 Table 'portfolios': 25 records
-🛡️  PRODUCTION MODE: Using safest approach for existing data
-✅ Schema updated successfully (production-safe)
-🎉 Database initialization complete!
 🚀 Starting AlleGutta application...
-🔍 Production mode: Verifying database schema...
-🛡️  Auto-update enabled (production-safe)
-✅ Table 'users' is accessible
-✅ Table 'portfolios' is accessible
-🎉 Database initialization complete - server ready!
+🎉 Database is up to date - server ready!
 ```
 
-### **First-Time Deployment**
-```
-🚀 Starting AlleGutta production setup...
-✅ NUXT_DATABASE_URL is configured
-📊 Checking database status and setting up schema...
-🆕 Creating new database from scratch
-✅ New database created successfully
-🚀 Starting AlleGutta application...
-🔍 Production mode: Verifying database schema...
-🎉 Database initialization complete - server ready!
-```
-
-### **Auto-Recovery Flow**
-```
-🔍 Production mode: Verifying database schema...
-💥 Database initialization failed
-⚠️  Table 'new_table' needs schema update
-🔄 Attempting automatic schema update (production-safe)...
-📦 Creating automatic backup...
-✅ Backup created: /app/backups/portfolio_backup_production_20250909_120000.db
-🔧 Updating schema safely...
-✅ Automatic schema update completed!
-🔄 Retrying database initialization...
-🎉 Database now ready after automatic update!
-```
+If a migration fails, the log shows `💥 Database initialization failed` with the error, and `/api/health` may report `unhealthy`.
 
 ## 🔍 **Health Monitoring**
 
@@ -187,17 +136,14 @@ sqlite3 /app/data/portfolio.db "
 # Check container logs
 docker logs allegutta-app
 
-# If auto-update failed, run manual update
-docker exec -it allegutta-app ./scripts/deploy-production.sh
+# Fix the cause, then restart to try again
+docker restart allegutta-app
 ```
 
 ### **Database Corruption**
 ```bash
-# Restore from automatic backup
-docker exec -it allegutta-app sh -c "
-  ls -la /app/backups/
-  cp /app/backups/portfolio_backup_production_LATEST.db /app/data/portfolio.db
-"
+# Restore your own backup
+docker cp ./backup.db allegutta-app:/app/data/portfolio.db
 
 # Restart container
 docker restart allegutta-app
@@ -220,30 +166,11 @@ docker run -d \
 
 ### **Volume Mounts**
 - `/app/data` - **Database files** (persistent across container updates)
-- `/app/backups` - **Automatic backups** (optional, recommended)
-
-### **Backup Strategy**
-- ✅ **Automatic backups** before every schema update
-- ✅ **Retention**: 10 most recent backups kept
-- ✅ **Location**: `/app/backups/` in container
-- ✅ **Format**: `portfolio_backup_production_TIMESTAMP.db`
 
 ## 🎯 **Best Practices**
 
 1. **Always use volumes** for data persistence
 2. **Monitor startup logs** for schema updates
-3. **Regular backups** outside container (optional)
+3. **Back up the volume** before deploying a new migration
 4. **Test deployments** in staging first
 5. **Keep auto-update enabled** for seamless updates
-
-## 🎉 **Summary**
-
-**YES!** Your Docker deployment will:
-- ✅ **Automatically detect** database schema changes
-- ✅ **Create backups** before any updates
-- ✅ **Update schema safely** without losing data
-- ✅ **Start successfully** even with schema changes
-- ✅ **Log everything** for monitoring
-- ✅ **Provide rollback** capabilities if needed
-
-**No manual intervention required!** 🚀

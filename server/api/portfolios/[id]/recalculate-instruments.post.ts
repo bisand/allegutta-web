@@ -1,6 +1,7 @@
 import { getRequiredAuth } from '../../../lib/auth'
 import { updateSecurityHoldings } from '../../../lib/portfolioCalculations'
-import prisma from '../../../lib/prisma'
+import { and, eq } from 'drizzle-orm'
+import db, { tables } from '../../../lib/db'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -18,12 +19,9 @@ export default defineEventHandler(async (event) => {
     }
     
     // Verify portfolio ownership
-    const portfolio = await prisma.portfolios.findFirst({
-      where: {
-        id: portfolioId,
-        userId: auth.dbUser.id
-      }
-    })
+    const portfolio = db.select().from(tables.portfolios)
+      .where(and(eq(tables.portfolios.id, portfolioId), eq(tables.portfolios.userId, auth.dbUser.id)))
+      .get()
 
     if (!portfolio) {
       throw createError({
@@ -41,21 +39,17 @@ export default defineEventHandler(async (event) => {
       console.log(`\n📊 Processing ${symbol}...`)
       
       // Get holding before recalculation
-      const beforeHolding = await prisma.holdings.findUnique({
-        where: {
-          portfolioId_symbol: { portfolioId, symbol }
-        }
-      })
+      const beforeHolding = db.select().from(tables.holdings)
+        .where(and(eq(tables.holdings.portfolioId, portfolioId), eq(tables.holdings.symbol, symbol)))
+        .get()
       
       // Recalculate with new relationship system
       await updateSecurityHoldings(portfolioId, symbol)
       
       // Get holding after recalculation
-      const afterHolding = await prisma.holdings.findUnique({
-        where: {
-          portfolioId_symbol: { portfolioId, symbol }
-        }
-      })
+      const afterHolding = db.select().from(tables.holdings)
+        .where(and(eq(tables.holdings.portfolioId, portfolioId), eq(tables.holdings.symbol, symbol)))
+        .get()
       
       results.push({
         symbol,

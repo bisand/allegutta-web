@@ -1,6 +1,7 @@
 import { getRequiredAuth } from '../../../lib/auth'
 import { detectInstrumentRelationships, findRelatedInstruments } from '../../../lib/instrumentRelationships'
-import prisma from '../../../lib/prisma'
+import { and, eq } from 'drizzle-orm'
+import db, { tables } from '../../../lib/db'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -8,12 +9,9 @@ export default defineEventHandler(async (event) => {
     const portfolioId = getRouterParam(event, 'id')!
     
     // Verify portfolio ownership
-    const portfolio = await prisma.portfolios.findFirst({
-      where: {
-        id: portfolioId,
-        userId: auth.dbUser.id
-      }
-    })
+    const portfolio = db.select().from(tables.portfolios)
+      .where(and(eq(tables.portfolios.id, portfolioId), eq(tables.portfolios.userId, auth.dbUser.id)))
+      .get()
 
     if (!portfolio) {
       throw createError({
@@ -26,11 +24,9 @@ export default defineEventHandler(async (event) => {
     const detectionResult = await detectInstrumentRelationships(portfolioId)
     
     // Get all symbols in the portfolio
-    const symbols = await prisma.transactions.findMany({
-      where: { portfolioId },
-      select: { symbol: true },
-      distinct: ['symbol']
-    })
+    const symbols = db.selectDistinct({ symbol: tables.transactions.symbol }).from(tables.transactions)
+      .where(eq(tables.transactions.portfolioId, portfolioId))
+      .all()
     
     // Find known relationships for existing symbols
     const knownRelationships = []
@@ -52,15 +48,7 @@ export default defineEventHandler(async (event) => {
     }
     
     // Get current holdings before any recalculation
-    const currentHoldings = await prisma.holdings.findMany({
-      where: { portfolioId },
-      select: {
-        symbol: true,
-        quantity: true,
-        avgPrice: true,
-        currency: true
-      }
-    })
+    const currentHoldings = db.select().from(tables.holdings).where(eq(tables.holdings.portfolioId, portfolioId)).all()
     
     return {
       success: true,

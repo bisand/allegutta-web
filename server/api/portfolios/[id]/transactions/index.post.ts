@@ -1,4 +1,5 @@
-import prisma from '../../../../lib/prisma'
+import { and, desc, eq, isNotNull } from 'drizzle-orm'
+import db, { tables } from '../../../../lib/db'
 import { getRequiredAuth } from '../../../../lib/auth'
 import { parseTransaction } from '../../../../lib/transactionInput'
 import { updateCashBalance, updateSecurityHoldings } from '../../../../lib/portfolioCalculations'
@@ -22,12 +23,9 @@ export default defineEventHandler(async (event) => {
 
   try {
     // Verify portfolio belongs to user
-    const portfolio = await prisma.portfolios.findFirst({
-      where: {
-        id: portfolioId,
-        userId: dbUser.id // Use database user ID
-      }
-    })
+    const portfolio = db.select().from(tables.portfolios)
+      .where(and(eq(tables.portfolios.id, portfolioId), eq(tables.portfolios.userId, dbUser.id)))
+      .get()
 
     if (!portfolio) {
       throw createError({
@@ -40,8 +38,11 @@ export default defineEventHandler(async (event) => {
 
     // Reuse the ISIN we already know for this symbol
     if (!input.isin && !isCash) {
-      const known = await prisma.market_data.findFirst({ where: { symbol: input.symbol } })
-        ?? await prisma.transactions.findFirst({ where: { portfolioId, symbol: input.symbol, isin: { not: null } }, orderBy: { date: 'desc' } })
+      const known = db.select().from(tables.marketData).where(eq(tables.marketData.symbol, input.symbol)).get()
+        ?? db.select().from(tables.transactions)
+          .where(and(eq(tables.transactions.portfolioId, portfolioId), eq(tables.transactions.symbol, input.symbol), isNotNull(tables.transactions.isin)))
+          .orderBy(desc(tables.transactions.date))
+          .get()
       input.isin = known?.isin ?? null
     }
 
@@ -52,15 +53,16 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    const transaction = await prisma.transactions.create({
-      data: {
+    const transaction = db.insert(tables.transactions)
+      .values({
         ...input,
         id: `txn-${portfolioId}-${crypto.randomUUID()}`,
         portfolioId,
         currency: portfolio.currency,
         updatedAt: new Date()
-      }
-    })
+      })
+      .returning()
+      .get()
 
     // Update holdings for the transaction symbol (securities only)
     if (!isCash) {

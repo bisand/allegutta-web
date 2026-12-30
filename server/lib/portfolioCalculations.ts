@@ -1,4 +1,5 @@
-import prisma from './prisma'
+import { and, asc, desc, eq, inArray, like, lt, lte, ne, sql } from 'drizzle-orm'
+import db, { eqOrNull, tables } from './db'
 
 // Generic function to calculate split-adjusted cost basis for any instrument
 async function calculateSplitAdjustedCostBasis(
@@ -8,15 +9,15 @@ async function calculateSplitAdjustedCostBasis(
   currentCostPerShare: number
 ): Promise<number> {
   // Check if this lot date corresponds to a SPIN_OFF_IN from a split
-  const spinOffTransaction = await prisma.transactions.findFirst({
-    where: {
-      portfolioId,
-      symbol,
-      type: 'SPIN_OFF_IN',
-      date: new Date(lotOriginalDate + 'T00:00:00.000Z'),
-      notes: { contains: 'Splitt' }
-    }
-  })
+  const spinOffTransaction = db.select().from(tables.transactions)
+    .where(and(
+      eq(tables.transactions.portfolioId, portfolioId),
+      eq(tables.transactions.symbol, symbol),
+      eq(tables.transactions.type, 'SPIN_OFF_IN'),
+      eq(tables.transactions.date, new Date(lotOriginalDate + 'T00:00:00.000Z')),
+      like(tables.transactions.notes, '%Splitt%')
+    ))
+    .get()
 
   if (!spinOffTransaction) {
     return currentCostPerShare // No split adjustment needed
@@ -63,21 +64,20 @@ export async function updateCashBalance(portfolioId: string): Promise<void> {
   console.log(`💰 Recalculating cash balance for portfolio: ${portfolioId}`)
 
   // Simple sum of all transaction amounts - the amount field already contains the correct cash impact
-  const result = await prisma.$queryRaw<Array<{ total: number | null }>>`
-    SELECT COALESCE(SUM(amount), 0) as total 
-    FROM transactions 
-    WHERE portfolioId = ${portfolioId}
-  `
+  const result = db.select({ total: sql<number>`COALESCE(SUM(${tables.transactions.amount}), 0)` })
+    .from(tables.transactions)
+    .where(eq(tables.transactions.portfolioId, portfolioId))
+    .get()
 
-  const cashBalance = result[0]?.total || 0
+  const cashBalance = result?.total || 0
 
   console.log(`💰 Calculated cash balance: ${cashBalance.toFixed(2)} NOK`)
 
   // Update the portfolio's cash balance
-  await prisma.portfolios.update({
-    where: { id: portfolioId },
-    data: { cashBalance, updatedAt: new Date() } // updatedAt is what open pages poll for changes
-  })
+  db.update(tables.portfolios)
+    .set({ cashBalance, updatedAt: new Date() }) // updatedAt is what open pages poll for changes
+    .where(eq(tables.portfolios.id, portfolioId))
+    .run()
 
   console.log(`✅ Updated portfolio cash balance to: ${cashBalance.toFixed(2)} NOK`)
 }
@@ -98,12 +98,11 @@ export async function updateSecurityHoldings(portfolioId: string, symbol: string
 // Standard calculation method (renamed from original updateSecurityHoldings)
 async function updateSecurityHoldingsStandard(portfolioId: string, symbol: string): Promise<void> {
 
-  const transactions = await prisma.transactions.findMany({
-    where: {
-      portfolioId: portfolioId,
-      symbol: symbol,
-      type: {
-        in: [
+  const transactions = db.select().from(tables.transactions)
+    .where(and(
+      eq(tables.transactions.portfolioId, portfolioId),
+      eq(tables.transactions.symbol, symbol),
+      inArray(tables.transactions.type, [
           'BUY', 'SELL',                    // Standard buy/sell transactions
           'EXCHANGE_IN', 'EXCHANGE_OUT',    // Exchange transactions (treat as buy/sell)
           'SPIN_OFF_IN',                    // Spin-offs that create new holdings
@@ -111,13 +110,10 @@ async function updateSecurityHoldingsStandard(portfolioId: string, symbol: strin
           'DECIMAL_LIQUIDATION',            // Decimal adjustments
           'DECIMAL_WITHDRAWAL',             // Decimal withdrawals
           'REFUND', 'LIQUIDATION', 'REDEMPTION'  // Corporate actions that liquidate positions
-        ]
-      }
-    },
-    orderBy: {
-      date: 'asc'
-    }
-  })
+        ])
+    ))
+    .orderBy(asc(tables.transactions.date))
+    .all()
 
   console.log(`📊 Found ${transactions.length} transactions for ${symbol}`)
 
@@ -162,30 +158,26 @@ async function updateSecurityHoldingsStandard(portfolioId: string, symbol: strin
         // For EXCHANGE_IN with lot tracking, recreate lots preserving original cost basis
         if (hasCorporateActions && transaction.type === 'EXCHANGE_IN') {
           // Find the corresponding EXCHANGE_OUT to understand what was exchanged
-          const exchangeOutTransaction = await prisma.transactions.findFirst({
-            where: {
-              portfolioId: portfolioId,
-              type: 'EXCHANGE_OUT',
-              date: transaction.date,
-              verificationNumber: transaction.verificationNumber // Match by verification number (more reliable than notes)
-            }
-          })
+          const exchangeOutTransaction = db.select().from(tables.transactions)
+            .where(and(
+              eq(tables.transactions.portfolioId, portfolioId),
+              eq(tables.transactions.type, 'EXCHANGE_OUT'),
+              eq(tables.transactions.date, transaction.date),
+              eqOrNull(tables.transactions.verificationNumber, transaction.verificationNumber) // More reliable than notes
+            ))
+            .get()
 
           if (exchangeOutTransaction) {
             // Calculate the original lots that were exchanged out
-            const preExchangeTransactions = await prisma.transactions.findMany({
-              where: {
-                portfolioId: portfolioId,
-                symbol: exchangeOutTransaction.symbol,
-                type: {
-                  in: ['BUY', 'SELL', 'EXCHANGE_IN', 'EXCHANGE_OUT', 'SPIN_OFF_IN', 'TRANSFER_IN']
-                },
-                date: {
-                  lte: transaction.date
-                }
-              },
-              orderBy: { date: 'asc' }
-            })
+            const preExchangeTransactions = db.select().from(tables.transactions)
+              .where(and(
+                eq(tables.transactions.portfolioId, portfolioId),
+                eq(tables.transactions.symbol, exchangeOutTransaction.symbol),
+                inArray(tables.transactions.type, ['BUY', 'SELL', 'EXCHANGE_IN', 'EXCHANGE_OUT', 'SPIN_OFF_IN', 'TRANSFER_IN']),
+                lte(tables.transactions.date, transaction.date)
+              ))
+              .orderBy(asc(tables.transactions.date))
+              .all()
 
             // Build the original lots to understand what cost basis to preserve
             const originalLots: Array<{
@@ -260,31 +252,27 @@ async function updateSecurityHoldingsStandard(portfolioId: string, symbol: strin
 
         if (transaction.type === 'EXCHANGE_IN' && transaction.notes?.includes('Change of ISIN')) {
           // Find the corresponding EXCHANGE_OUT transaction(s) on the same date
-          const exchangeOutTransactions = await prisma.transactions.findMany({
-            where: {
-              portfolioId: portfolioId,
-              type: 'EXCHANGE_OUT',
-              date: transaction.date,
-              verificationNumber: transaction.verificationNumber // Match by verification number (more reliable than notes)
-            },
-            orderBy: { date: 'asc' }
-          })
+          const exchangeOutTransactions = db.select().from(tables.transactions)
+            .where(and(
+              eq(tables.transactions.portfolioId, portfolioId),
+              eq(tables.transactions.type, 'EXCHANGE_OUT'),
+              eq(tables.transactions.date, transaction.date),
+              eqOrNull(tables.transactions.verificationNumber, transaction.verificationNumber) // More reliable than notes
+            ))
+            .orderBy(asc(tables.transactions.date))
+            .all()
 
           if (exchangeOutTransactions.length > 0) {
             // Calculate what the cost basis should be by simulating FIFO up to the exchange
-            const preExchangeTransactions = await prisma.transactions.findMany({
-              where: {
-                portfolioId: portfolioId,
-                symbol: exchangeOutTransactions[0].symbol, // The old symbol
-                type: {
-                  in: ['BUY', 'SELL', 'EXCHANGE_IN', 'EXCHANGE_OUT', 'SPIN_OFF_IN', 'TRANSFER_IN']
-                },
-                date: {
-                  lte: transaction.date
-                }
-              },
-              orderBy: { date: 'asc' }
-            })
+            const preExchangeTransactions = db.select().from(tables.transactions)
+              .where(and(
+                eq(tables.transactions.portfolioId, portfolioId),
+                eq(tables.transactions.symbol, exchangeOutTransactions[0].symbol), // The old symbol
+                inArray(tables.transactions.type, ['BUY', 'SELL', 'EXCHANGE_IN', 'EXCHANGE_OUT', 'SPIN_OFF_IN', 'TRANSFER_IN']),
+                lte(tables.transactions.date, transaction.date)
+              ))
+              .orderBy(asc(tables.transactions.date))
+              .all()
 
             // Build FIFO lots for the old symbol and track the cost removed by EXCHANGE_OUT
             const oldSymbolLots: Array<{ qty: number; cost: number }> = []
@@ -360,32 +348,28 @@ async function updateSecurityHoldingsStandard(portfolioId: string, symbol: strin
             if (transaction.type === 'SPIN_OFF_IN' && transaction.notes?.includes('Splitt')) {
               console.log(`  📊 Detected stock split for ${symbol}, looking for LIQUIDATION on same date`)
 
-              const liquidationTransaction = await prisma.transactions.findFirst({
-                where: {
-                  portfolioId: portfolioId,
-                  type: 'LIQUIDATION',
-                  date: transaction.date,
-                  verificationNumber: transaction.verificationNumber // Match by verification number (more reliable than notes)
-                }
-              })
+              const liquidationTransaction = db.select().from(tables.transactions)
+                .where(and(
+                  eq(tables.transactions.portfolioId, portfolioId),
+                  eq(tables.transactions.type, 'LIQUIDATION'),
+                  eq(tables.transactions.date, transaction.date),
+                  eqOrNull(tables.transactions.verificationNumber, transaction.verificationNumber) // More reliable than notes
+                ))
+                .get()
 
               if (liquidationTransaction) {
                 console.log(`  📊 Found LIQUIDATION: ${liquidationTransaction.symbol} ${liquidationTransaction.quantity} shares`)
 
                 // Calculate cost basis from all transactions of the OLD symbol before the split
-                const preSplitTransactions = await prisma.transactions.findMany({
-                  where: {
-                    portfolioId: portfolioId,
-                    symbol: liquidationTransaction.symbol, // Use the liquidated symbol
-                    type: {
-                      in: ['BUY', 'SELL', 'EXCHANGE_IN', 'EXCHANGE_OUT', 'SPIN_OFF_IN', 'TRANSFER_IN']
-                    },
-                    date: {
-                      lt: transaction.date
-                    }
-                  },
-                  orderBy: { date: 'asc' }
-                })
+                const preSplitTransactions = db.select().from(tables.transactions)
+                  .where(and(
+                    eq(tables.transactions.portfolioId, portfolioId),
+                    eq(tables.transactions.symbol, liquidationTransaction.symbol),
+                    inArray(tables.transactions.type, ['BUY', 'SELL', 'EXCHANGE_IN', 'EXCHANGE_OUT', 'SPIN_OFF_IN', 'TRANSFER_IN']),
+                    lt(tables.transactions.date, transaction.date)
+                  ))
+                  .orderBy(asc(tables.transactions.date))
+                  .all()
 
                 // Build FIFO lots up to the liquidation
                 const preSplitLots: Array<{ qty: number; cost: number }> = []
@@ -456,21 +440,15 @@ async function updateSecurityHoldingsStandard(portfolioId: string, symbol: strin
               console.log(`  🔄 Searching for cost basis in related symbols: ${symbolsToCheck.join(', ')}`)
 
               for (const searchSymbol of symbolsToCheck) {
-                const exchangeOutTransactions = await prisma.transactions.findMany({
-                  where: {
-                    portfolioId: portfolioId,
-                    symbol: {
-                      startsWith: searchSymbol.split(/[.\s-]/)[0] // Use base symbol for LIKE pattern
-                    },
-                    type: {
-                      in: ['BUY', 'SELL', 'EXCHANGE_IN', 'EXCHANGE_OUT', 'SPIN_OFF_IN', 'TRANSFER_IN']
-                    },
-                    date: {
-                      lte: transaction.date
-                    }
-                  },
-                  orderBy: { date: 'asc' }
-                })
+                const exchangeOutTransactions = db.select().from(tables.transactions)
+                  .where(and(
+                    eq(tables.transactions.portfolioId, portfolioId),
+                    like(tables.transactions.symbol, `${searchSymbol.split(/[.\s-]/)[0]}%`),
+                    inArray(tables.transactions.type, ['BUY', 'SELL', 'EXCHANGE_IN', 'EXCHANGE_OUT', 'SPIN_OFF_IN', 'TRANSFER_IN']),
+                    lte(tables.transactions.date, transaction.date)
+                  ))
+                  .orderBy(asc(tables.transactions.date))
+                  .all()
 
                 // Build FIFO lots for the related security and compute remaining avg price
                 const exchLots: Array<{ qty: number; cost: number }> = []
@@ -546,20 +524,16 @@ async function updateSecurityHoldingsStandard(portfolioId: string, symbol: strin
       // that would have multiplied the share count
       if (transaction.type === 'EXCHANGE_OUT') {
         // Look for any EXCHANGE_IN for this symbol with split notation (before or on this date)
-        const splitTransactions = await prisma.transactions.findMany({
-          where: {
-            portfolioId: portfolioId,
-            symbol: symbol,
-            type: 'EXCHANGE_IN',
-            date: {
-              lte: transaction.date  // On or before the EXCHANGE_OUT date
-            },
-            notes: {
-              contains: 'SPLEIS'  // Contains split notation
-            }
-          },
-          orderBy: { date: 'desc' }  // Most recent first
-        })
+        const splitTransactions = db.select().from(tables.transactions)
+          .where(and(
+            eq(tables.transactions.portfolioId, portfolioId),
+            eq(tables.transactions.symbol, symbol),
+            eq(tables.transactions.type, 'EXCHANGE_IN'),
+            lte(tables.transactions.date, transaction.date),
+            like(tables.transactions.notes, '%SPLEIS%') // Contains split notation
+          ))
+          .orderBy(desc(tables.transactions.date))
+          .all()
 
         if (splitTransactions.length > 0) {
           // Use the most recent split transaction
@@ -774,20 +748,14 @@ async function updateSecurityHoldingsStandard(portfolioId: string, symbol: strin
     const currency = transactions[0]?.currency || 'NOK'
 
     // Check if there's an existing holding with manual GAV override
-    const existingHolding = await prisma.holdings.findUnique({
-      where: {
-        portfolioId_symbol: {
-          portfolioId: portfolioId,
-          symbol: symbol
-        }
-      },
-      select: {
-        useManualAvgPrice: true,
-        manualAvgPrice: true,
-        manualAvgPriceReason: true,
-        manualAvgPriceDate: true
-      }
-    })
+    const existingHolding = db.select({
+      useManualAvgPrice: tables.holdings.useManualAvgPrice,
+      manualAvgPrice: tables.holdings.manualAvgPrice,
+      manualAvgPriceReason: tables.holdings.manualAvgPriceReason,
+      manualAvgPriceDate: tables.holdings.manualAvgPriceDate
+    }).from(tables.holdings)
+      .where(and(eq(tables.holdings.portfolioId, portfolioId), eq(tables.holdings.symbol, symbol)))
+      .get()
 
     // Preserve manual GAV if it exists and is active
     const shouldUseManualGav = existingHolding?.useManualAvgPrice && existingHolding?.manualAvgPrice != null
@@ -797,43 +765,30 @@ async function updateSecurityHoldingsStandard(portfolioId: string, symbol: strin
       console.log(`📌 Using manual GAV for ${symbol}: ${finalAvgPrice.toFixed(4)} (calculated: ${calculatedAvgPrice.toFixed(4)})`)
     }
 
-    await prisma.holdings.upsert({
-      where: {
-        portfolioId_symbol: {
-          portfolioId: portfolioId,
-          symbol: symbol
-        }
-      },
-      update: {
-        quantity: totalQuantity,
-        avgPrice: finalAvgPrice,
-        isin: isin,
-        currency: currency,
-        updatedAt: new Date()
-        // Preserve existing manual GAV fields - don't overwrite them
-      },
-      create: {
+    db.insert(tables.holdings)
+      .values({
         id: crypto.randomUUID(), // not derived from the symbol, which can be renamed
-        portfolioId: portfolioId,
-        symbol: symbol,
-        isin: isin,
+        portfolioId,
+        symbol,
+        isin,
         quantity: totalQuantity,
         avgPrice: finalAvgPrice,
-        currency: currency,
-        useManualAvgPrice: false,
+        currency,
         updatedAt: new Date()
-      }
-    })
+      })
+      .onConflictDoUpdate({
+        target: [tables.holdings.portfolioId, tables.holdings.symbol],
+        // Preserve existing manual GAV fields - don't overwrite them
+        set: { quantity: totalQuantity, avgPrice: finalAvgPrice, isin, currency, updatedAt: new Date() }
+      })
+      .run()
 
     console.log(`✅ Updated holding: ${symbol} = ${totalQuantity} shares @ ${finalAvgPrice.toFixed(4)} ${currency}`)
   } else {
     // Remove the holding if quantity is zero
-    await prisma.holdings.deleteMany({
-      where: {
-        portfolioId: portfolioId,
-        symbol: symbol
-      }
-    })
+    db.delete(tables.holdings)
+      .where(and(eq(tables.holdings.portfolioId, portfolioId), eq(tables.holdings.symbol, symbol)))
+      .run()
     console.log(`🗑️ Removed holding: ${symbol} (zero quantity)`)
   }
 }
@@ -843,18 +798,9 @@ export async function recalculateAllHoldings(portfolioId: string): Promise<void>
   console.log(`📊 Recalculating all holdings for portfolio: ${portfolioId}`)
 
   // Get all unique symbols in the portfolio (excluding cash symbols)
-  const uniqueSymbols = await prisma.transactions.findMany({
-    where: {
-      portfolioId: portfolioId,
-      NOT: {
-        symbol: 'CASH'
-      }
-    },
-    select: {
-      symbol: true
-    },
-    distinct: ['symbol']
-  })
+  const uniqueSymbols = db.selectDistinct({ symbol: tables.transactions.symbol }).from(tables.transactions)
+    .where(and(eq(tables.transactions.portfolioId, portfolioId), ne(tables.transactions.symbol, 'CASH')))
+    .all()
 
   console.log(`📊 Found ${uniqueSymbols.length} unique securities to recalculate`)
 
