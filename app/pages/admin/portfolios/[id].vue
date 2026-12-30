@@ -29,35 +29,23 @@
 
       <!-- Transactions -->
       <div v-if="tab === 'transactions'" class="mt-6 pb-20 sm:pb-0">
-        <div class="flex flex-wrap gap-3">
-          <input v-model="search" type="search" class="field min-w-0 basis-full sm:flex-1 sm:basis-40" :placeholder="$t('editor.search')" :aria-label="$t('editor.search')">
-          <select v-model="typeFilter" class="field w-auto min-w-0 flex-1 pr-10 sm:flex-none" :aria-label="$t('transaction.type')">
-            <option value="">{{ $t('editor.allTypes') }}</option>
-            <option v-for="type in usedTypes" :key="type" :value="type">{{ $t(`transaction.types.${type}`) }}</option>
-          </select>
-          <button type="button" class="btn btn-secondary" @click="importing = true">
-            <ArrowUpTrayIcon class="size-5" aria-hidden="true" />
-            {{ $t('editor.importShort') }}
-          </button>
-          <button type="button" class="btn btn-primary hidden sm:inline-flex" @click="openTransaction(null)">
-            <PlusIcon class="size-5" aria-hidden="true" />
-            {{ $t('transaction.new') }}
-          </button>
-        </div>
-
-        <p v-if="!filtered.length" class="panel mt-4 p-6 text-gray-700 dark:text-gray-300">
-          {{ $t(transactions.length ? 'editor.noMatches' : 'editor.noTransactions') }}
-        </p>
-        <ul v-else class="panel mt-4 divide-y divide-gray-200 dark:divide-gray-700">
-          <li v-for="transaction in filtered.slice(0, visible)" :key="transaction.id">
+        <PortfolioTransactionList :transactions="transactions" :holdings="portfolio.holdings" :empty-text="$t('editor.noTransactions')">
+          <template #actions>
+            <button type="button" class="btn btn-secondary" @click="importing = true">
+              <ArrowUpTrayIcon class="size-5" aria-hidden="true" />
+              {{ $t('editor.importShort') }}
+            </button>
+            <button type="button" class="btn btn-primary hidden sm:inline-flex" @click="openTransaction(null)">
+              <PlusIcon class="size-5" aria-hidden="true" />
+              {{ $t('transaction.new') }}
+            </button>
+          </template>
+          <template #default="{ transaction }">
             <button type="button" class="w-full px-4 py-3 hover:bg-gray-50 sm:px-6 dark:hover:bg-gray-700/40" @click="openTransaction(transaction)">
               <PortfolioTransactionRow :transaction="transaction" />
             </button>
-          </li>
-        </ul>
-        <button v-if="filtered.length > visible" type="button" class="btn btn-secondary mt-4 w-full" @click="visible += 50">
-          {{ $t('editor.showMore', { count: filtered.length - visible }) }}
-        </button>
+          </template>
+        </PortfolioTransactionList>
 
         <div class="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden dark:border-gray-700 dark:bg-gray-800">
           <button type="button" class="btn btn-primary w-full" @click="openTransaction(null)">
@@ -149,20 +137,6 @@ const securities = computed<Security[]>(() => {
     known.set(h.symbol, { symbol: h.symbol, isin: h.isin ?? null, name: h.instrumentName || h.symbol, quantity: h.quantity })
   }
   return [...known.values()].sort((a, b) => a.name.localeCompare(b.name, 'nb'))
-})
-
-const search = ref('')
-const typeFilter = ref('')
-const visible = ref(50)
-watch([search, typeFilter], () => { visible.value = 50 })
-
-const usedTypes = computed(() => TRANSACTION_TYPES.filter(type => transactions.value.some(tx => tx.type === type)))
-const filtered = computed(() => {
-  const words = search.value.trim().toLowerCase()
-  const names = new Map(securities.value.map(s => [s.symbol, s.name]))
-  return transactions.value.filter(tx =>
-    (!typeFilter.value || tx.type === typeFilter.value)
-    && (!words || `${tx.symbol} ${names.get(tx.symbol) ?? ''} ${tx.notes ?? ''}`.toLowerCase().includes(words)))
 })
 
 const importing = ref(false)

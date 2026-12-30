@@ -40,3 +40,8 @@ export function cashImpact(type: string, quantity: number, price: number, fees =
       return 0
   }
 }
+
+/** Norwegian account numbers: 11 digits, also written as 1234 56 78901 or 1234.56.78901 */
+export function hideAccountNumbers(notes: string | null): string | null {
+  return notes && notes.replace(/(?<![\d.,])\d{4}[ .]?\d{2}[ .]?\d{5}(?!\d)/g, '•••')
+}
