@@ -21,12 +21,6 @@ fi
 
 echo "✅ NUXT_DATABASE_URL is configured"
 
-# Print all environment variables for debugging
-echo "🔧 Environment Variables:"
-echo "========================="
-env | sort
-echo "========================="
-
 # Create data directory if it doesn't exist
 mkdir -p /app/data
 

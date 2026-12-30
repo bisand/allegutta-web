@@ -2,7 +2,11 @@
  * ATH Initialization API endpoint
  */
 
-export default defineEventHandler(async () => {
+import { getRequiredAuth } from '../../lib/auth'
+
+export default defineEventHandler(async (event) => {
+  await getRequiredAuth(event)
+
   try {
     const { initializeAthForExistingPortfolios } = await import('../../lib/athTracker')
 

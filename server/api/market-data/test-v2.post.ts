@@ -1,6 +1,9 @@
+import { getRequiredAuth } from '~~/server/lib/auth'
 import { MarketDataWorkerV2 } from '~~/server/lib/marketDataWorkerV2'
 
-export default defineEventHandler(async (_event) => {
+export default defineEventHandler(async (event) => {
+  await getRequiredAuth(event)
+
   try {
     const worker = new MarketDataWorkerV2()
 

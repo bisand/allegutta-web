@@ -1,7 +1,10 @@
 import { defineEventHandler, readBody } from 'h3'
+import { getRequiredAuth } from '~~/server/lib/auth'
 import { MarketDataWorkerV2 } from '~~/server/lib/marketDataWorkerV2'
 
 export default defineEventHandler(async (event) => {
+  await getRequiredAuth(event)
+
   try {
     const body = await readBody(event)
     const portfolioId = body?.portfolioId
