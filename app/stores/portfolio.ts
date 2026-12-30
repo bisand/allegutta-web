@@ -73,6 +73,7 @@ export interface PortfolioDetails extends PortfolioSummary {
   athDate: string | null
   athDrawdown: number
   isAtAth: boolean
+  lastUpdated: string
   marketDataLastUpdated: string
 }
 
