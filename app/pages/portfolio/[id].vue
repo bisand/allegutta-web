@@ -117,7 +117,12 @@ async function checkForUpdates() {
   if (document.hidden || !portfolio.value) return
   const latest = await $fetch<{ lastChange: string }>(`${url}/last-change`).catch(() => null) // offline: try again next time
   if (!latest) return
-  if (lastChange && latest.lastChange !== lastChange) await refreshAll()
+  if (lastChange && latest.lastChange !== lastChange) {
+    const edited = portfolio.value.lastUpdated
+    await refreshPortfolio()
+    // Prices change every minute, but the long transaction list only when the portfolio is edited
+    if (portfolio.value?.lastUpdated !== edited) await refreshTransactions()
+  }
   lastChange = latest.lastChange
 }
 onMounted(checkForUpdates)
