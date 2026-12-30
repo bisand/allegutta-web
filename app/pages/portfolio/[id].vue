@@ -72,14 +72,9 @@
         </div>
       </section>
 
-      <section class="panel" aria-labelledby="transactions-heading">
-        <h2 id="transactions-heading" class="p-4 text-lg font-semibold text-gray-900 sm:px-6 dark:text-white">{{ $t('portfolioPage.recentTransactions') }}</h2>
-        <p v-if="!transactions?.data.length" class="px-4 pb-6 text-gray-600 sm:px-6 dark:text-gray-400">{{ $t('portfolioPage.noTransactionsFound') }}</p>
-        <ul v-else class="divide-y divide-gray-200 border-t border-gray-200 dark:divide-gray-700 dark:border-gray-700">
-          <li v-for="transaction in transactions.data" :key="transaction.id" class="px-4 py-3 sm:px-6">
-            <PortfolioTransactionRow :transaction="transaction" />
-          </li>
-        </ul>
+      <section ref="transactionsSection" aria-labelledby="transactions-heading">
+        <h2 id="transactions-heading" class="mb-4 text-lg font-semibold text-gray-900 dark:text-white">{{ $t('editor.tabs.transactions') }}</h2>
+        <PortfolioTransactionList :transactions="transactions?.data ?? []" :holdings="portfolio.holdings" :empty-text="$t('portfolioPage.noTransactionsFound')" :initial-count="10" />
       </section>
     </div>
   </div>
@@ -97,10 +92,17 @@ const { formatCurrency, formatCurrencyChange, formatNumber, formatPercentageChan
 const { formatDate, formatDateTime } = useDateTime()
 
 const url = `/api/portfolios/${route.params.id}`
+const limit = ref<number | undefined>(10) // the full history is only fetched when the visitor scrolls down to it
 const [{ data: portfolio, refresh: refreshPortfolio }, { data: transactions, refresh: refreshTransactions }] = await Promise.all([
   useFetch<PortfolioDetails>(`${url}/enhanced`),
-  useFetch<{ data: Transaction[] }>(`${url}/transactions`, { query: { limit: 10 } })
+  useFetch<{ data: Transaction[] }>(`${url}/transactions`, { query: { limit } })
 ])
+
+const { stop } = useIntersectionObserver(useTemplateRef('transactionsSection'), ([entry]) => {
+  if (!entry?.isIntersecting) return
+  limit.value = undefined
+  stop()
+}, { rootMargin: '300px' })
 
 const refreshing = ref(false)
 async function refreshAll() {

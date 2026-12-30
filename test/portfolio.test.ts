@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cashImpact } from '../shared/utils/transactions.ts'
+import { cashImpact, hideAccountNumbers } from '../shared/utils/transactions.ts'
 import { summarizePortfolio } from '../shared/utils/portfolioSummary.ts'
 
 test('fees reduce cash on both buys and sells', () => {
@@ -44,4 +44,12 @@ test('the summary adds up and separates payouts from deposits', () => {
   assert.equal(s.totalReturn, 105)
   assert.equal(s.dailyChangeValue, 25)
   assert.equal(s.dailyChangePercentage, 10) // 250 -> 275
+})
+
+test('account numbers are hidden from notes, other numbers are not', () => {
+  assert.equal(hideAccountNumbers('Uttak til konto 12345678901'), 'Uttak til konto •••')
+  assert.equal(hideAccountNumbers('Fra 1234.56.78901 og 1234 56 78901'), 'Fra ••• og •••')
+  for (const note of [null, '', 'UTBYTTE A 2.09489 NOK/AKSJE', 'Expected: 123456.78, Adjustment: -0.12345678901234']) {
+    assert.equal(hideAccountNumbers(note), note)
+  }
 })

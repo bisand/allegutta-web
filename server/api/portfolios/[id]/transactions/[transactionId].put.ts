@@ -45,6 +45,8 @@ export default defineEventHandler(async (event) => {
     }
 
     const { amount: previousAmount, ...previous } = existingTransaction
+    // Never save the hidden version of a note over the real one
+    if (body.notes === hideAccountNumbers(previous.notes)) body.notes = previous.notes
     const input = parseTransaction({ ...previous, ...body })
 
     // Keep the broker's exact amount when nothing that affects it was edited

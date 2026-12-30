@@ -1,5 +1,6 @@
 import { desc, eq, sql } from 'drizzle-orm'
 import db, { tables } from '../../../../lib/db'
+import { getOptionalAuth } from '../../../../lib/auth'
 
 // GET /api/portfolios/[id]/transactions - Get portfolio transactions
 export default defineEventHandler(async (event) => {
@@ -24,9 +25,13 @@ export default defineEventHandler(async (event) => {
       .limit(limit)
       .all()
 
+    // Anyone can read this list, but only the owner gets the bank account numbers in the notes
+    const auth = await getOptionalAuth(event).catch(() => null) // Kinde throws when nobody is logged in
+    const isOwner = auth?.dbUser.id === portfolio.userId
+
     return {
       success: true,
-      data: transactions
+      data: isOwner ? transactions : transactions.map(t => ({ ...t, notes: hideAccountNumbers(t.notes) }))
     }
   } catch (error) {
     // Preserve the original error (e.g., 401 for authentication)
