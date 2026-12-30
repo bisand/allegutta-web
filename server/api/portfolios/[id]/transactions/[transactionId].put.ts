@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import db, { tables } from '../../../../lib/db'
 import { getRequiredAuth } from '../../../../lib/auth'
 import { parseTransaction } from '../../../../lib/transactionInput'
-import { updateCashBalance, updateSecurityHoldings } from '../../../../lib/portfolioCalculations'
+import { updateCashBalance, updateHoldings } from '../../../../lib/portfolioCalculations'
 
 // PUT /api/portfolios/[id]/transactions/[transactionId] - Update transaction
 export default defineEventHandler(async (event) => {
@@ -59,17 +59,7 @@ export default defineEventHandler(async (event) => {
       .returning()
       .get()
 
-    // Recalculate holdings for the old symbol (if changed) - securities only
-    if (existingTransaction.symbol !== transaction.symbol) {
-      if (existingTransaction.symbol !== 'CASH') {
-        await updateSecurityHoldings(portfolioId, existingTransaction.symbol)
-      }
-    }
-
-    // Recalculate holdings for the current symbol - securities only
-    if (transaction.symbol !== 'CASH') {
-      await updateSecurityHoldings(portfolioId, transaction.symbol)
-    }
+    updateHoldings(portfolioId)
 
     // Always recalculate cash balance after any transaction
     await updateCashBalance(portfolioId)
