@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { customType, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { customType, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 /** Written as epoch milliseconds; some older rows and raw SQL with CURRENT_TIMESTAMP have UTC text */
 const datetime = customType<{ data: Date, driverData: number | string }>({
@@ -33,6 +33,22 @@ export const users = sqliteTable('users', {
 }, t => [
   uniqueIndex('users_kindeId_key').on(t.kindeId),
   uniqueIndex('users_email_key').on(t.email)
+])
+
+/** Logins approved from another device. Without a user it is waiting for someone to enter the code. */
+export const devices = sqliteTable('devices', {
+  id: text().notNull().primaryKey(),
+  tokenHash: text().notNull(),
+  code: text(),
+  name: text().notNull(),
+  userId: text().references(() => users.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  canEdit: boolean().notNull().default(sql`false`),
+  remember: boolean().notNull().default(sql`false`),
+  createdAt: now(),
+  expiresAt: datetime().notNull()
+}, t => [
+  uniqueIndex('devices_tokenHash_key').on(t.tokenHash),
+  uniqueIndex('devices_code_key').on(t.code)
 ])
 
 export const portfolios = sqliteTable('portfolios', {
@@ -126,6 +142,15 @@ export const marketData = sqliteTable('market_data', {
   createdAt: now(),
   updatedAt: datetime().notNull()
 })
+
+/** Closing prices as they were that day, not adjusted for later splits. Kept after a share is delisted, when Yahoo no longer has them. */
+export const priceHistory = sqliteTable('price_history', {
+  isin: text().notNull(),
+  date: text().notNull(), // yyyy-mm-dd
+  close: real().notNull()
+}, t => [
+  primaryKey({ columns: [t.isin, t.date] })
+])
 
 export const athHistory = sqliteTable('ath_history', {
   id: text().notNull().primaryKey(),

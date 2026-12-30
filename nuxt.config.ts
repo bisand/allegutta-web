@@ -46,9 +46,9 @@ export default defineNuxtConfig({
     manifest: {
       name: 'AlleGutta Portfolio',
       short_name: 'AlleGutta',
-      description: 'Personal portfolio and investment tracking application',
-      theme_color: '#111827', // Match gray-900 (dark background)
-      background_color: '#111827', // Match the dark theme background
+      description: 'Porteføljen til Aksjespareklubben Allegutta',
+      theme_color: '#061e26', // Match gray-900 (dark background)
+      background_color: '#061e26', // Match the dark theme background
       display: 'standalone',
       orientation: 'portrait-primary',
       scope: '/',
@@ -127,17 +127,17 @@ export default defineNuxtConfig({
   // App configuration
   app: {
     head: {
-      title: 'AlleGutta - Portfolio Management',
+      title: 'AlleGutta',
       meta: [
-        { name: 'description', content: 'Personal portfolio and investment tracking application' },
+        { name: 'description', content: 'Porteføljen til Aksjespareklubben Allegutta' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1, user-scalable=no' },
         // PWA meta tags
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-status-bar-style', content: 'dark-content' }, // New iOS 14.5+ value for dark text on white background
         { name: 'apple-mobile-web-app-title', content: 'AlleGutta Portfolio' },
         { name: 'mobile-web-app-capable', content: 'yes' },
-        { name: 'theme-color', content: '#f9fafb' }, // Start with gray-50 (light theme), will be updated by JS
-        { name: 'msapplication-TileColor', content: '#111827' }, // Use gray-900 for tiles
+        { name: 'theme-color', content: '#f3f8fa' }, // Start with gray-50 (light theme), will be updated by JS
+        { name: 'msapplication-TileColor', content: '#061e26' }, // Use gray-900 for tiles
         { name: 'msapplication-tap-highlight', content: 'no' },
         { name: 'apple-touch-fullscreen', content: 'yes' },
         // Prevent zooming
@@ -148,7 +148,7 @@ export default defineNuxtConfig({
         { rel: 'apple-touch-icon', sizes: '180x180', href: '/icons/apple-touch-icon.png' },
         { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/icons/icon-32x32.png' },
         { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/icons/icon-16x16.png' },
-        { rel: 'mask-icon', href: '/icons/safari-pinned-tab.svg', color: '#111827' },
+        { rel: 'mask-icon', href: '/icons/safari-pinned-tab.svg', color: '#061e26' },
         // iOS splash screens
         { rel: 'apple-touch-startup-image', href: '/icons/apple-splash-2048-2732.png', media: '(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)' },
         { rel: 'apple-touch-startup-image', href: '/icons/apple-splash-1668-2224.png', media: '(device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)' },

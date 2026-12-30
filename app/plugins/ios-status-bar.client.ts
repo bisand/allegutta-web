@@ -22,7 +22,7 @@ export default defineNuxtPlugin(() => {
 
             // Set theme color to match the actual app background colors
             // App uses: bg-gray-50 (light) and bg-gray-900 (dark)
-            const themeColor = isDark ? '#111827' : '#f9fafb'  // gray-900 : gray-50
+            const themeColor = isDark ? '#061e26' : '#f3f8fa'  // gray-900 : gray-50
             themeColorMeta.setAttribute('content', themeColor)
 
             // Update iOS status bar style

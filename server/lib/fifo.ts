@@ -58,7 +58,7 @@ function pairConversions(transactions: LotTransaction[]) {
  * First in, first out, for a whole portfolio at once, because shares keep their cost when they change symbol.
  * Expects the transactions oldest first. Returns the lots still held per symbol.
  */
-export function buildLots(transactions: LotTransaction[]): Map<string, Lot[]> {
+export function buildLots(transactions: LotTransaction[], warn: (message: string) => void = console.warn): Map<string, Lot[]> {
   const portfolio = new Map<string, Lot[]>()
   const lotsOf = (symbol: string) => {
     if (!portfolio.has(symbol)) portfolio.set(symbol, [])
@@ -86,7 +86,7 @@ export function buildLots(transactions: LotTransaction[]): Map<string, Lot[]> {
           const ratio = t.quantity / total(moved)
           lots.push(...moved.map(lot => ({ quantity: lot.quantity * ratio, cost: lot.cost })))
         } else if (t.quantity > 0) {
-          if (!t.costBasis) console.warn(`${t.type} ${t.symbol}: no earlier purchase or cost basis found, using the price`)
+          if (!t.costBasis) warn(`${t.type} ${t.symbol}: no earlier purchase or cost basis found, using the price`)
           lots.push({ quantity: t.quantity, cost: (t.costBasis || t.quantity * t.price) + t.fees })
         }
         break
@@ -100,7 +100,7 @@ export function buildLots(transactions: LotTransaction[]): Map<string, Lot[]> {
         if (converted.has(t)) break // already moved by the incoming entry
         const sold = total(takeOldest(lots, t.quantity))
         if (t.type === 'SELL' && t.quantity - sold > 1e-6) {
-          console.warn(`SELL ${t.symbol}: ${t.quantity} sold, but only ${sold} were held`)
+          warn(`SELL ${t.symbol}: ${t.quantity} sold, but only ${sold} were held`)
         }
         break
       }

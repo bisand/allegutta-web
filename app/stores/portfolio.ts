@@ -1,3 +1,4 @@
+import type { PeriodReturn } from '~~/server/lib/returns'
 import { defineStore } from 'pinia'
 
 export interface Portfolio {
@@ -64,6 +65,7 @@ export interface PortfolioState {
 
 /** Reply from /api/portfolios/[id]/enhanced */
 export interface PortfolioDetails extends PortfolioSummary {
+  returns: PeriodReturn[]
   id: string
   name: string
   description: string | null

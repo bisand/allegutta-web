@@ -5,8 +5,8 @@
   >
     <div class="flex items-start space-x-3">
       <div class="shrink-0">
-        <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900 rounded-lg flex items-center justify-center">
-          <svg class="w-6 h-6 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div class="w-10 h-10 bg-primary-100 dark:bg-primary-900 rounded-lg flex items-center justify-center">
+          <svg class="w-6 h-6 text-primary-700 dark:text-primary-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
         </div>
@@ -23,7 +23,7 @@
         <div class="flex space-x-2 mt-3">
           <button
             :disabled="isInstalling"
-            class="px-3 py-1 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-md disabled:opacity-50 disabled:cursor-not-allowed focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+            class="btn btn-primary"
             @click="installApp"
           >
             <span v-if="!isInstalling">{{ $t('pwa.install.install', 'Install') }}</span>
@@ -31,7 +31,7 @@
           </button>
           
           <button
-            class="px-3 py-1 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-md focus:outline-hidden focus:ring-2 focus:ring-gray-500"
+            class="btn btn-secondary"
             @click="dismissPrompt"
           >
             {{ $t('pwa.install.dismiss', 'Not now') }}
@@ -40,7 +40,7 @@
       </div>
       
       <button
-        class="shrink-0 text-gray-400 hover:text-gray-500 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 rounded-md"
+        class="shrink-0 text-gray-400 hover:text-gray-500 focus:outline-hidden focus:ring-2 focus:ring-primary-500 rounded-md"
         @click="dismissPrompt"
       >
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -16,8 +16,10 @@
 
 <script setup lang="ts">
 // Global app setup
+const { locale } = useI18n()
 useHead({
-  titleTemplate: '%s - AlleGutta Portfolio'
+  htmlAttrs: { lang: locale },
+  titleTemplate: title => title && title !== 'AlleGutta' ? `${title} - AlleGutta` : 'AlleGutta'
 })
 
 // Initialize Pinia store

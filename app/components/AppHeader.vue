@@ -1,10 +1,10 @@
 <template>
-  <header ref="headerRef" class="bg-white dark:bg-gray-900 shadow-xs border-b border-gray-200 dark:border-gray-700 relative z-50">
+  <header ref="headerRef" class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 relative z-50">
     <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex justify-between items-center h-16">
         <!-- Logo -->
         <div class="flex items-center">
-          <NuxtLink to="/" class="flex items-center space-x-2">
+          <NuxtLink :to="localePath('/')" class="flex items-center space-x-2">
             <ChartBarIcon class="w-8 h-8 text-primary-500" />
             <span class="text-xl font-bold text-gray-900 dark:text-white">{{ $t('header.title') }}</span>
           </NuxtLink>
@@ -13,33 +13,32 @@
         <!-- Navigation -->
         <div class="hidden md:block">
           <div class="ml-10 flex items-baseline space-x-4">
-            <NuxtLink to="/" class="text-gray-900 dark:text-white hover:text-primary-500 px-3 py-2 rounded-md text-sm font-medium transition-colors"
-              active-class="text-primary-500">
+            <NuxtLink :to="localePath('/')" class="nav-link">
               {{ $t('common.home') }}
             </NuxtLink>
 
             <!-- Portfolios dropdown -->
             <Menu as="div" class="relative">
-              <MenuButton class="flex items-center text-gray-900 dark:text-white hover:text-primary-500 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+              <MenuButton class="flex items-center nav-link" :aria-current="route.path.includes('/portfolio') ? 'page' : undefined">
                 {{ $t('header.portfolios') }}
                 <ChevronDownIcon class="ml-1 w-4 h-4" />
               </MenuButton>
 
-              <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100"
-                leave-active-class="transition duration-75 ease-in" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
+              <Transition enter- enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100"
+                leave- leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
                 <MenuItems
-                  class="absolute left-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-lg shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-hidden divide-y divide-gray-100 dark:divide-gray-700 z-60">
+                  class="absolute left-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 focus:outline-hidden divide-y divide-gray-100 dark:divide-gray-700 z-60">
                   <!-- Portfolio list - always show -->
                   <div class="py-1">
                     <!-- Portfolio list -->
                     <MenuItem v-for="portfolio in portfolioStore.allPortfolios" :key="portfolio.id" v-slot="{ active }">
-                    <NuxtLink :to="`/portfolio/${portfolio.id}`" :class="[
+                    <NuxtLink :to="localePath(`/portfolio/${portfolio.id}`)" :class="[
                       active ? 'bg-gray-100 dark:bg-gray-700' : '',
                       'flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-200'
                     ]">
                       <ChartBarIcon class="w-4 h-4 mr-3" />
                       {{ portfolio.name }}
-                      <span v-if="portfolio.isDefault" class="ml-auto text-xs text-primary-500">({{ $t('portfolio.default') }})</span>
+                      <span v-if="portfolio.isDefault" class="ml-auto text-xs text-primary-700 dark:text-primary-300">({{ $t('portfolio.default') }})</span>
                     </NuxtLink>
                     </MenuItem>
 
@@ -53,7 +52,7 @@
                   <ClientOnly>
                     <div v-if="loggedIn && canManagePortfolios" class="py-1">
                       <MenuItem v-slot="{ active }">
-                      <NuxtLink to="/admin/portfolios" :class="[
+                      <NuxtLink :to="localePath('/admin/portfolios')" :class="[
                         active ? 'bg-gray-100 dark:bg-gray-700' : '',
                         'flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-200'
                       ]">
@@ -67,13 +66,11 @@
               </Transition>
             </Menu>
 
-            <NuxtLink to="/vedtekter" class="text-gray-900 dark:text-white hover:text-primary-500 px-3 py-2 rounded-md text-sm font-medium transition-colors"
-              active-class="text-primary-500">
+            <NuxtLink :to="localePath('/vedtekter')" class="nav-link">
               {{ $t('common.vedtekter') }}
             </NuxtLink>
 
-            <NuxtLink to="/about" class="text-gray-900 dark:text-white hover:text-primary-500 px-3 py-2 rounded-md text-sm font-medium transition-colors"
-              active-class="text-primary-500">
+            <NuxtLink :to="localePath('/about')" class="nav-link">
               {{ $t('common.about') }}
             </NuxtLink>
           </div>
@@ -83,19 +80,19 @@
         <div class="flex items-center space-x-4">
           <!-- Language switcher -->
           <Menu as="div" class="relative">
-            <MenuButton
+            <MenuButton :aria-label="$t('header.language')"
               class="p-2 text-gray-500 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
               <span class="text-sm font-medium">{{ locale.toUpperCase() }}</span>
             </MenuButton>
 
-            <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100"
-              leave-active-class="transition duration-75 ease-in" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
-              <MenuItems class="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-lg shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-hidden z-60">
+            <Transition enter- enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100"
+              leave- leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
+              <MenuItems class="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 focus:outline-hidden z-60">
                 <div class="py-1">
                   <MenuItem v-for="availableLocale in locales" :key="availableLocale.code" v-slot="{ active }">
                   <NuxtLink :to="switchLocalePath(availableLocale.code)" :class="[
                     active ? 'bg-gray-100 dark:bg-gray-700' : '',
-                    locale === availableLocale.code ? 'text-primary-500' : 'text-gray-700 dark:text-gray-200',
+                    locale === availableLocale.code ? 'text-primary-700 dark:text-primary-300' : 'text-gray-700 dark:text-gray-200',
                     'flex items-center w-full px-4 py-2 text-sm text-left'
                   ]">
                     {{ availableLocale.name }}
@@ -110,14 +107,14 @@
           <ClientOnly>
             <button type="button"
               class="p-2 text-gray-500 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-              :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'" @click="toggleDarkMode">
+              :aria-label="$t(isDark ? 'header.toLight' : 'header.toDark')" @click="toggleDarkMode">
               <SunIcon v-if="isDark" class="w-5 h-5" />
               <MoonIcon v-else class="w-5 h-5" />
             </button>
             <template #fallback>
               <button type="button"
                 class="p-2 text-gray-500 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-                aria-label="Toggle theme" @click="toggleDarkMode">
+                :aria-label="$t('header.toDark')" @click="toggleDarkMode">
                 <MoonIcon class="w-5 h-5" />
               </button>
             </template>
@@ -126,28 +123,29 @@
           <!-- Authentication buttons -->
           <ClientOnly>
             <template #default>
-              <Transition enter-active-class="transition-opacity duration-200 ease-out" enter-from-class="opacity-0" enter-to-class="opacity-100"
-                leave-active-class="transition-opacity duration-150 ease-in" leave-from-class="opacity-100" leave-to-class="opacity-0">
+              <Transition enter- enter-from-class="opacity-0" enter-to-class="opacity-100"
+                leave- leave-from-class="opacity-100" leave-to-class="opacity-0">
                 <div v-if="!loggedIn" class="flex items-center space-x-2">
                   <NuxtLink :to="`/api/auth/login?org_code=${config.public.kindeOrgCode}`" external
-                    class="px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:text-primary-500 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors">
+                    class="px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:text-primary-700 dark:hover:text-primary-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors">
                     {{ $t('common.login') }}
                   </NuxtLink>
+                  <NuxtLink :to="localePath('/connect')" class="hidden rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 md:block dark:text-gray-200 dark:hover:bg-gray-800">{{ $t('devices.connectTitle') }}</NuxtLink>
                 </div>
 
                 <!-- User menu -->
                 <Menu v-else-if="loggedIn" as="div" class="relative">
-                  <MenuButton class="flex items-center p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                  <MenuButton :aria-label="$t('header.userMenu')" class="flex items-center p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
                     <img v-if="user?.picture" :src="user.picture" :alt="userDisplayName" class="w-8 h-8 rounded-full">
                     <div v-else class="w-8 h-8 rounded-full bg-primary-500 flex items-center justify-center">
                       <span class="text-sm font-medium text-white">{{ userDisplayName.charAt(0).toUpperCase() }}</span>
                     </div>
                   </MenuButton>
 
-                  <Transition enter-active-class="transition duration-100 ease-out" enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100"
-                    leave-active-class="transition duration-75 ease-in" leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
+                  <Transition enter- enter-from-class="transform scale-95 opacity-0" enter-to-class="transform scale-100 opacity-100"
+                    leave- leave-from-class="transform scale-100 opacity-100" leave-to-class="transform scale-95 opacity-0">
                     <MenuItems
-                      class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-hidden divide-y divide-gray-100 dark:divide-gray-700 z-60">
+                      class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 focus:outline-hidden divide-y divide-gray-100 dark:divide-gray-700 z-60">
                       <div class="px-4 py-3">
                         <p class="text-sm font-medium text-gray-900 dark:text-white">{{ userDisplayName }}</p>
                         <p class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ user?.email }}</p>
@@ -155,7 +153,7 @@
 
                       <div class="py-1">
                         <MenuItem v-slot="{ active }">
-                        <NuxtLink to="/portfolio" :class="[
+                        <NuxtLink :to="localePath('/portfolio')" :class="[
                           active ? 'bg-gray-100 dark:bg-gray-700' : '',
                           'flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-200'
                         ]">
@@ -166,7 +164,7 @@
 
                         <!-- Admin: Edit Current Portfolio - show when admin and on portfolio page -->
                         <MenuItem v-if="loggedIn && canManagePortfolios" v-slot="{ active }">
-                        <NuxtLink :to="route.params.id ? `/admin/portfolios/${route.params.id}` : `/admin/portfolios`" :class="[
+                        <NuxtLink :to="localePath(route.params.id ? `/admin/portfolios/${route.params.id}` : '/admin/portfolios')" :class="[
                           active ? 'bg-gray-100 dark:bg-gray-700' : '',
                           'flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-200'
                         ]">
@@ -175,23 +173,13 @@
                         </NuxtLink>
                         </MenuItem>
 
-                        <MenuItem v-if="loggedIn && canManagePortfolios" v-slot="{ active }">
-                        <NuxtLink :to="`/admin/datetime-demo`" :class="[
+                        <MenuItem v-if="!user?.isDevice" v-slot="{ active }">
+                        <NuxtLink :to="localePath('/devices')" :class="[
                           active ? 'bg-gray-100 dark:bg-gray-700' : '',
                           'flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-200'
                         ]">
-                          <PencilSquareIcon class="w-4 h-4 mr-3" />
-                          Test page
-                        </NuxtLink>
-                        </MenuItem>
-
-                        <MenuItem v-slot="{ active }">
-                        <NuxtLink to="/settings" :class="[
-                          active ? 'bg-gray-100 dark:bg-gray-700' : '',
-                          'flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-200'
-                        ]">
-                          <Cog6ToothIcon class="w-4 h-4 mr-3" />
-                          {{ $t('header.settings') }}
+                          <DevicePhoneMobileIcon class="w-4 h-4 mr-3" />
+                          {{ $t('devices.title') }}
                         </NuxtLink>
                         </MenuItem>
                       </div>
@@ -224,7 +212,7 @@
           <!-- Mobile menu button -->
           <button type="button"
             class="md:hidden p-2 text-gray-500 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-            aria-label="Toggle mobile menu" @click="mobileMenuOpen = !mobileMenuOpen">
+            :aria-label="$t('header.menu')" :aria-expanded="mobileMenuOpen" @click="mobileMenuOpen = !mobileMenuOpen">
             <XMarkIcon v-if="mobileMenuOpen" class="w-5 h-5" />
             <Bars3Icon v-else class="w-5 h-5" />
           </button>
@@ -232,12 +220,12 @@
       </div>
 
       <!-- Mobile menu -->
-      <Transition enter-active-class="transition duration-200 ease-out" enter-from-class="opacity-0 -translate-y-1" enter-to-class="opacity-100 translate-y-0"
-        leave-active-class="transition duration-150 ease-in" leave-from-class="opacity-100 translate-y-0" leave-to-class="opacity-0 -translate-y-1">
+      <Transition enter- enter-from-class="opacity-0 -translate-y-1" enter-to-class="opacity-100 translate-y-0"
+        leave- leave-from-class="opacity-100 translate-y-0" leave-to-class="opacity-0 -translate-y-1">
         <div v-if="mobileMenuOpen" class="md:hidden">
           <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3 border-t border-gray-200 dark:border-gray-700">
-            <NuxtLink to="/"
-              class="block text-gray-900 dark:text-white hover:text-primary-500 hover:bg-gray-100 dark:hover:bg-gray-800 px-3 py-2 rounded-md text-base font-medium transition-colors"
+            <NuxtLink :to="localePath('/')"
+              class="block text-gray-900 dark:text-white hover:text-primary-700 dark:hover:text-primary-300 hover:bg-gray-100 dark:hover:bg-gray-800 px-3 py-2 rounded-md text-base font-medium transition-colors"
               @click="mobileMenuOpen = false">
               {{ $t('common.home') }}
             </NuxtLink>
@@ -247,11 +235,11 @@
               <div class="px-3 py-2 text-sm font-medium text-gray-500 dark:text-gray-400">
                 {{ $t('header.portfolios') }}
               </div>
-              <NuxtLink v-for="portfolio in portfolioStore.allPortfolios" :key="portfolio.id" :to="`/portfolio/${portfolio.id}`"
-                class="block text-gray-700 dark:text-gray-300 hover:text-primary-500 hover:bg-gray-100 dark:hover:bg-gray-800 px-6 py-2 rounded-md text-sm transition-colors"
+              <NuxtLink v-for="portfolio in portfolioStore.allPortfolios" :key="portfolio.id" :to="localePath(`/portfolio/${portfolio.id}`)"
+                class="block text-gray-700 dark:text-gray-300 hover:text-primary-700 dark:hover:text-primary-300 hover:bg-gray-100 dark:hover:bg-gray-800 px-6 py-2 rounded-md text-sm transition-colors"
                 @click="mobileMenuOpen = false">
                 {{ portfolio.name }}
-                <span v-if="portfolio.isDefault" class="ml-2 text-xs text-primary-500">({{ $t('portfolio.default') }})</span>
+                <span v-if="portfolio.isDefault" class="ml-2 text-xs text-primary-700 dark:text-primary-300">({{ $t('portfolio.default') }})</span>
               </NuxtLink>
 
               <!-- Empty state -->
@@ -265,8 +253,8 @@
                   <div class="px-6">
                     <div class="border-t border-gray-200 dark:border-gray-700 my-1" />
                   </div>
-                  <NuxtLink to="/admin/portfolios"
-                    class="flex items-center text-gray-700 dark:text-gray-300 hover:text-primary-500 hover:bg-gray-100 dark:hover:bg-gray-800 px-6 py-2 rounded-md text-sm transition-colors whitespace-nowrap"
+                  <NuxtLink :to="localePath('/admin/portfolios')"
+                    class="flex items-center text-gray-700 dark:text-gray-300 hover:text-primary-700 dark:hover:text-primary-300 hover:bg-gray-100 dark:hover:bg-gray-800 px-6 py-2 rounded-md text-sm transition-colors whitespace-nowrap"
                     @click="mobileMenuOpen = false">
                     <PlusIcon class="w-4 h-4 mr-3" />
                     {{ $t('header.portfolioManagement') }}
@@ -282,10 +270,15 @@
                   {{ $t('common.account') }}
                 </div>
                 <button
-                  class="block w-full text-left text-gray-700 dark:text-gray-300 hover:text-primary-500 hover:bg-gray-100 dark:hover:bg-gray-800 px-6 py-2 rounded-md text-sm transition-colors"
+                  class="block w-full text-left text-gray-700 dark:text-gray-300 hover:text-primary-700 dark:hover:text-primary-300 hover:bg-gray-100 dark:hover:bg-gray-800 px-6 py-2 rounded-md text-sm transition-colors"
                   @click="login(); mobileMenuOpen = false">
                   {{ $t('common.login') }}
                 </button>
+                <NuxtLink :to="localePath('/connect')"
+                  class="block text-gray-700 dark:text-gray-300 hover:text-primary-700 dark:hover:text-primary-300 hover:bg-gray-100 dark:hover:bg-gray-800 px-6 py-2 rounded-md text-sm transition-colors"
+                  @click="mobileMenuOpen = false">
+                  {{ $t('devices.connectTitle') }}
+                </NuxtLink>
               </div>
               <template #fallback>
                 <!-- Minimal fallback that doesn't create visual shift -->
@@ -293,14 +286,14 @@
               </template>
             </ClientOnly>
 
-            <NuxtLink to="/about"
-              class="block text-gray-900 dark:text-white hover:text-primary-500 hover:bg-gray-100 dark:hover:bg-gray-800 px-3 py-2 rounded-md text-base font-medium transition-colors"
+            <NuxtLink :to="localePath('/about')"
+              class="block text-gray-900 dark:text-white hover:text-primary-700 dark:hover:text-primary-300 hover:bg-gray-100 dark:hover:bg-gray-800 px-3 py-2 rounded-md text-base font-medium transition-colors"
               @click="mobileMenuOpen = false">
               {{ $t('common.about') }}
             </NuxtLink>
 
-            <NuxtLink to="/vedtekter"
-              class="block text-gray-900 dark:text-white hover:text-primary-500 hover:bg-gray-100 dark:hover:bg-gray-800 px-3 py-2 rounded-md text-base font-medium transition-colors"
+            <NuxtLink :to="localePath('/vedtekter')"
+              class="block text-gray-900 dark:text-white hover:text-primary-700 dark:hover:text-primary-300 hover:bg-gray-100 dark:hover:bg-gray-800 px-3 py-2 rounded-md text-base font-medium transition-colors"
               @click="mobileMenuOpen = false">
               {{ $t('common.vedtekter') }}
             </NuxtLink>
@@ -319,19 +312,19 @@ import {
   MoonIcon,
   Bars3Icon,
   XMarkIcon,
-  Cog6ToothIcon,
   ArrowRightOnRectangleIcon,
   ChevronDownIcon,
   PlusIcon,
-  PencilSquareIcon
+  PencilSquareIcon,
+  DevicePhoneMobileIcon
 } from '@heroicons/vue/24/outline'
 
-const { loggedIn, user } = useAuth()
-const { canManagePortfolios } = useAuthorization()
+const { loggedIn, user, canManagePortfolios } = useAuthorization()
 const portfolioStore = usePortfolioStore()
 const route = useRoute()
 const colorMode = useColorMode()
 const { locale, locales } = useI18n()
+const localePath = useLocalePath()
 const switchLocalePath = useSwitchLocalePath()
 const mobileMenuOpen = ref(false)
 const headerRef = ref<HTMLElement | null>(null)
@@ -340,8 +333,7 @@ const config = useRuntimeConfig()
 const isDark = computed(() => colorMode.value === 'dark')
 
 const userDisplayName = computed(() => {
-  if (!user) return 'User'
-  return user.given_name || user.email || 'User'
+  return user.value?.firstName || user.value?.email || 'User'
 })
 
 const login = async () => {
@@ -349,6 +341,11 @@ const login = async () => {
 }
 
 const logout = async () => {
+  if (user.value?.isDevice) {
+    await $fetch('/api/devices/current', { method: 'DELETE' })
+    window.location.replace(localePath('/'))
+    return
+  }
   await navigateTo('/api/auth/logout', { external: true })
 }
 

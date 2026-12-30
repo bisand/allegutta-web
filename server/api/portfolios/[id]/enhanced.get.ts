@@ -5,7 +5,7 @@
 import { eq } from 'drizzle-orm'
 import db, { tables } from '../../../lib/db'
 import { updatePortfolioAth } from '../../../lib/athTracker'
-import { getPortfolioSummary } from '../../../lib/holdings'
+import { getPortfolioSummary, getReturns } from '../../../lib/holdings'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -69,6 +69,7 @@ export default defineEventHandler(async (event) => {
       isAtAth,
 
       ...summary,
+      returns: getReturns(portfolioId, summary),
 
       // Last updated
       lastUpdated: portfolio.updatedAt,

@@ -7,6 +7,8 @@ interface AuthUser {
   name: string
   picture: string | null
   avatar?: string
+  /** Logged in with a code approved on another device */
+  isDevice: boolean
   roles: string[]
   permissions: string[]
   createdAt: Date

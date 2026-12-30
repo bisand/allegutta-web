@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import db from './db'
 import { fetchWithRetry } from '~~/server/utils/fetchWithRetry'
+import { savePriceHistory } from './priceHistory'
 import { isOvernightResetPeriod, getMarketStateDescription } from './marketSchedule'
 
 interface CacheData {
@@ -44,6 +45,7 @@ interface YahooQuoteResponse {
 
 export class MarketDataWorkerV2 {
     private isRunning = false
+    private historySavedOn = ''
     private intervalId?: NodeJS.Timeout
     private cached: CacheData = { cookie: '', crumb: '', ts: 0 }
 
@@ -378,6 +380,16 @@ export class MarketDataWorkerV2 {
             }
 
             console.log(`Market data update completed. Updated ${updatedCount} records.`)
+
+            // Once a day is enough: closing prices don't change afterwards. If it fails, the next update tries again.
+            const today = new Date().toDateString()
+            if (this.historySavedOn !== today) {
+                this.historySavedOn = today
+                await savePriceHistory().catch((error) => {
+                    this.historySavedOn = ''
+                    console.error('Error saving price history:', error)
+                })
+            }
         } catch (error) {
             console.error('Error during market data update:', error)
             throw error

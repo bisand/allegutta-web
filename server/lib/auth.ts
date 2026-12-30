@@ -1,12 +1,52 @@
 import { eq } from 'drizzle-orm'
 import db, { tables } from './db'
+import { DEVICE_COOKIE, findDevice } from './devices'
 import type { H3Event } from 'h3'
+
+const withProfile = (dbUser: typeof tables.users.$inferSelect) => ({
+  kindeUser: {
+    id: dbUser.kindeId,
+    email: dbUser.email,
+    given_name: dbUser.firstName,
+    family_name: dbUser.lastName,
+    picture: dbUser.picture
+  },
+  dbUser
+})
+
+/** The login of a car display, public computer etc. that was approved from another device */
+export function getDevice(event: H3Event) {
+  const token = getCookie(event, DEVICE_COOKIE)
+  const device = token ? findDevice(db, token) : undefined
+  return device?.userId ? { ...device, userId: device.userId } : undefined
+}
+
+const deviceUser = (userId: string) => withProfile(db.select().from(tables.users).where(eq(tables.users.id, userId)).get()!)
+
+/** For managing devices: an approved device must not be able to approve or remove others */
+export async function getPersonalAuth(event: H3Event) {
+  if (getDevice(event)) throw createError({ statusCode: 403, statusMessage: 'Not available on this device' })
+  return getRequiredAuth(event)
+}
+
+export async function getPermissions(event: H3Event): Promise<string[]> {
+  const device = getDevice(event)
+  if (device) return device.canEdit ? ['write:portfolio'] : []
+  if (process.env.NUXT_DEV_AUTH === 'true') return ['write:portfolio', 'read:portfolio']
+  return (await event.context.kinde?.getPermissions?.())?.permissions || []
+}
 
 /**
  * Get or create a database user from a Kinde user
  * This ensures the user exists in our local database and returns the database user ID
  */
 export async function getRequiredAuth(event: H3Event) {
+  const device = getDevice(event)
+  if (device) {
+    if (!device.canEdit && event.method !== 'GET') throw createError({ statusCode: 403, statusMessage: 'This device can only view' })
+    return deviceUser(device.userId)
+  }
+
   // Check if dev auth mode is enabled
   if (process.env.NUXT_DEV_AUTH === 'true') {
     console.log('🔧 Dev auth mode enabled - using test user')
@@ -21,16 +61,7 @@ export async function getRequiredAuth(event: H3Event) {
       })
     }
 
-    return {
-      kindeUser: {
-        id: testUser.kindeId,
-        email: testUser.email,
-        given_name: testUser.firstName,
-        family_name: testUser.lastName,
-        picture: testUser.picture
-      },
-      dbUser: testUser
-    }
+    return withProfile(testUser)
   }
 
   try {
@@ -75,6 +106,9 @@ export async function getRequiredAuth(event: H3Event) {
  * This finds an existing user in our local database
  */
 export async function getOptionalAuth(event: H3Event) {
+  const device = getDevice(event)
+  if (device) return deviceUser(device.userId)
+
   // Check if dev auth mode is enabled
   if (process.env.NUXT_DEV_AUTH === 'true') {
     console.log('🔧 Dev auth mode enabled - using test user')
@@ -86,16 +120,7 @@ export async function getOptionalAuth(event: H3Event) {
       return null
     }
 
-    return {
-      kindeUser: {
-        id: testUser.kindeId,
-        email: testUser.email,
-        given_name: testUser.firstName,
-        family_name: testUser.lastName,
-        picture: testUser.picture
-      },
-      dbUser: testUser
-    }
+    return withProfile(testUser)
   }
 
   const user = await event.context.kinde.getUser()
