@@ -163,8 +163,6 @@ wrangler d1 backup download allegutta-production backup-id
 #### External databases:
 - Use provider's backup features
 - Turso: Automatic backups included
-- PlanetScale: Built-in branching and backups
-- Neon: Point-in-time recovery
 
 ---
 
@@ -175,7 +173,6 @@ wrangler d1 backup download allegutta-production backup-id
 | **High Performance** | Docker Swarm + SSD | Direct SQLite access, no network latency |
 | **Global Scale** | Cloudflare D1 | Edge distribution, zero cold start |
 | **Quick Deploy** | Vercel + Turso | Easy setup, SQLite compatibility |
-| **Enterprise** | Docker + PostgreSQL | Full control, robust ecosystem |
 
 ## 🚨 Important Considerations
 
