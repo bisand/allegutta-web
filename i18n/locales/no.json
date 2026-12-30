@@ -306,7 +306,7 @@
     "weight": "Andel",
     "sortLabel": "Sorter beholdningen",
     "totalReturn": "Avkastning siden start",
-    "ofDeposits": "{percent} % av innskuddene",
+    "ofDeposits": "{percent} % av alle innskudd",
     "belowHigh": "nå {percent} % lavere",
     "pricesFrom": "Kurser fra {time}",
     "breakdown": {

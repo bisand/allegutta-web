@@ -306,7 +306,7 @@
     "weight": "Weight",
     "sortLabel": "Sort holdings",
     "totalReturn": "Return since the start",
-    "ofDeposits": "{percent}% of deposits",
+    "ofDeposits": "{percent}% of all deposits",
     "belowHigh": "now {percent}% lower",
     "pricesFrom": "Prices from {time}",
     "breakdown": {

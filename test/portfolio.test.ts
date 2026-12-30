@@ -22,20 +22,22 @@ test('share movements do not touch cash', () => {
 })
 
 test('the summary adds up and separates payouts from deposits', () => {
-  // 1000 in, buy 10 @ 50, sell 5 @ 60, 20 dividend, 10 premium payout booked on the share
+  // 1000 in, 200 out, buy 10 @ 50, sell 5 @ 60, 20 dividend, 10 premium payout booked on the share
   const s = summarizePortfolio(
     [{ quantity: 5, avgPrice: 50, currentPrice: 55, regularMarketChange: 5 }],
-    1000 - 500 + 300 + 20 + 10,
+    1000 - 200 - 500 + 300 + 20 + 10,
     [
       { type: 'DEPOSIT', symbol: 'CASH', amount: 1000 },
+      { type: 'WITHDRAWAL', symbol: 'CASH', amount: -200 },
       { type: 'DIVIDEND', symbol: 'CASH', amount: 20 },
       { type: 'DEPOSIT', symbol: 'ABC', amount: 10 },
       { type: 'BUY', symbol: 'ABC', amount: -500 },
       { type: 'SELL', symbol: 'ABC', amount: 300 }
     ]
   )
-  assert.equal(s.totalValue, 1105)
-  assert.equal(s.netDeposits, 1000)
+  assert.equal(s.totalValue, 905)
+  assert.equal(s.deposits, 1000)
+  assert.equal(s.netDeposits, 800)
   assert.equal(s.dividends, 30)
   assert.equal(s.unrealised, 25)
   assert.equal(s.realised, 50)
