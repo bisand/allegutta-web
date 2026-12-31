@@ -29,24 +29,8 @@ export default defineEventHandler(async (event) => {
     }
 
     const { holdings, summary } = await getPortfolioSummary(portfolioId, portfolio.cashBalance)
-    const currentTotalValue = summary.totalValue
-
-    let athDrawdown = 0
-    let daysSinceAth = null
-    let isAtAth = false
-
     // Update ATH if current value exceeds previous high
-    const athData = await updatePortfolioAth(portfolioId, currentTotalValue)
-
-    // Use updated ATH data
-    const athValue = athData.athValue
-    const athDate = athData.athDate
-
-    if (athValue && athDate) {
-      athDrawdown = ((athValue - currentTotalValue) / athValue) * 100
-      daysSinceAth = Math.floor((Date.now() - athDate.getTime()) / (1000 * 60 * 60 * 24))
-      isAtAth = Math.abs(athDrawdown) < 0.1 // Within 0.1%
-    }
+    const athData = await updatePortfolioAth(portfolioId, summary.totalValue)
 
     // Get most recent market data update
     const marketDataLastUpdated = holdings.reduce<Date | null>(
@@ -62,11 +46,8 @@ export default defineEventHandler(async (event) => {
       holdings,
 
       // ATH tracking
-      athValue: athValue,
-      athDate: athDate,
-      athDrawdown,
-      daysSinceAth,
-      isAtAth,
+      athValue: athData.athValue,
+      athDate: athData.athDate,
 
       ...summary,
       returns: getReturns(portfolioId, summary),

@@ -3,7 +3,7 @@
     <h2 id="returns-heading" class="text-lg font-semibold text-gray-900 dark:text-white">{{ $t('returns.title') }}</h2>
     <dl class="mt-3 grid grid-cols-2 gap-x-6 gap-y-5 tabular-nums sm:grid-cols-3 lg:grid-cols-6">
       <div v-for="item in portfolio.returns" :key="item.period" class="border-t-2 pt-2" :class="item.value < 0 ? 'border-red-600 dark:border-red-400' : item.value > 0 ? 'border-green-600 dark:border-green-400' : 'border-gray-400'">
-        <dt class="text-gray-700 dark:text-gray-300">{{ $t(`returns.${item.period}`) }}</dt>
+        <dt class="text-gray-700 dark:text-gray-300">{{ $t(`returns.${item.period === 'today' ? dayLabel(portfolio.holdings) : item.period}`) }}</dt>
         <dd class="text-2xl font-semibold tracking-tight" :class="changeClass(item.value)">
           <span v-if="item.estimated.length" class="mr-1 text-base font-normal">{{ $t('returns.approximately') }}</span>{{ formatPercentageChange(item.percent).value }}
         </dd>

@@ -256,46 +256,17 @@ export class MarketDataWorkerV2 {
         return allQuotes
     }
 
-    /**
-     * Reset daily change data during overnight hours while preserving prices
-     * This clears daily percentage changes and related fields while keeping currentPrice intact
-     */
-    private async resetOvernightMarketData(): Promise<void> {
-        try {
-            console.log('Resetting daily change data for overnight period...')
-
-            // Reset only daily change data, keep current prices intact
-            // This allows total gain/loss calculations to continue working properly
-            db.run(sql`
-                UPDATE market_data SET
-                    regularMarketChange = NULL,
-                    regularMarketChangePercent = NULL,
-                    marketState = 'CLOSED',
-                    lastUpdated = CURRENT_TIMESTAMP,
-                    updatedAt = CURRENT_TIMESTAMP
-                WHERE regularMarketChangePercent IS NOT NULL
-            `)
-
-            console.log('Daily change data reset completed for overnight period')
-        } catch (error) {
-            console.error('Error resetting overnight daily change data:', error)
-            throw error
-        }
-    }
-
     async updateAllMarketData(): Promise<void> {
         console.log('Starting market data update...')
 
         try {
-            // Check if we're in overnight reset period
+            // Nothing is traded at night, so keep the last trading day's prices and changes
             const isOvernightReset = await isOvernightResetPeriod()
             const marketStateDesc = await getMarketStateDescription()
 
             console.log(`Market state: ${marketStateDesc}`)
 
             if (isOvernightReset) {
-                console.log('Overnight reset period detected - clearing market prices to show market closed state')
-                await this.resetOvernightMarketData()
                 return
             }
 
