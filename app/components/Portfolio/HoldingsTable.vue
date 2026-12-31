@@ -21,7 +21,7 @@
             <span class="min-w-0">
               <span class="block truncate font-medium text-gray-900 dark:text-white">{{ row.name }}</span>
               <span class="block text-sm text-gray-600 dark:text-gray-400">
-                {{ $t('portfolioPage.today') }} <span :class="changeClass(row.today)">{{ formatPercentageChange(row.today).value }}</span>
+                {{ $t(`returns.${dayLabel(holdings)}`) }} <span :class="changeClass(row.today)">{{ formatPercentageChange(row.today).value }}</span>
               </span>
             </span>
             <span class="shrink-0 text-right">
@@ -149,7 +149,7 @@ const columns = computed<{ key: SortKey, label: string }[]>(() => [
   { key: 'quantity', label: t('portfolioPage.quantity') },
   { key: 'avgPrice', label: t('portfolioPage.avgPrice') },
   { key: 'price', label: t('portfolioPage.currentPrice') },
-  { key: 'today', label: t('portfolioPage.today') },
+  { key: 'today', label: t(`returns.${dayLabel(props.holdings)}`) },
   { key: 'cost', label: t('portfolioPage.cost') },
   { key: 'value', label: t('portfolioPage.marketValue') },
   { key: 'weight', label: t('portfolioPage.weight') },

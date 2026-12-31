@@ -45,7 +45,7 @@
               <dt class="text-gray-600 dark:text-gray-400">{{ $t('portfolioPage.allTimeHigh') }}</dt>
               <dd class="text-xl font-semibold text-gray-900 dark:text-white">{{ money(portfolio.athValue) }}</dd>
               <dd class="text-sm text-gray-600 dark:text-gray-400">
-                {{ formatDate(portfolio.athDate) }}<template v-if="portfolio.athDrawdown >= 0.01">, {{ $t('portfolioPage.belowHigh', { percent: formatNumber(portfolio.athDrawdown, 2) }) }}</template>
+                {{ formatDate(portfolio.athDate) }}
               </dd>
             </div>
           </dl>

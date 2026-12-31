@@ -48,4 +48,10 @@ export function summarizePortfolio(holdings: ValuedHolding[], cashBalance: numbe
   }
 }
 
+/** Overnight, in weekends and on holidays the latest change is from the last trading day, not from today */
+export function dayLabel(holdings: { regularMarketTime?: string | Date | null }[], now = new Date()): 'today' | 'lastTradingDay' {
+  const day = (date: Date) => date.toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' })
+  return holdings.some(h => h.regularMarketTime && day(new Date(h.regularMarketTime)) === day(now)) ? 'today' : 'lastTradingDay'
+}
+
 export type PortfolioSummary = ReturnType<typeof summarizePortfolio>

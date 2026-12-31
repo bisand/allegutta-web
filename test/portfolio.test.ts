@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { cashImpact, hideAccountNumbers } from '../shared/utils/transactions.ts'
-import { summarizePortfolio } from '../shared/utils/portfolioSummary.ts'
+import { dayLabel, summarizePortfolio } from '../shared/utils/portfolioSummary.ts'
 
 test('fees reduce cash on both buys and sells', () => {
   assert.equal(cashImpact('BUY', 10, 100, 29), -1029)
@@ -51,4 +51,11 @@ test('account numbers are hidden from notes, other numbers are not', () => {
   for (const note of [null, '', 'UTBYTTE A 2.09489 NOK/AKSJE', 'Expected: 123456.78, Adjustment: -0.12345678901234']) {
     assert.equal(hideAccountNumbers(note), note)
   }
+})
+
+test('the latest change is only called today when shares were traded today in Oslo', () => {
+  const holdings = [{ regularMarketTime: null }, { regularMarketTime: '2025-03-04T15:25:00Z' }]
+  assert.equal(dayLabel(holdings, new Date('2025-03-04T22:30:00Z')), 'today')
+  assert.equal(dayLabel(holdings, new Date('2025-03-04T23:30:00Z')), 'lastTradingDay') // past midnight in Oslo
+  assert.equal(dayLabel([]), 'lastTradingDay')
 })

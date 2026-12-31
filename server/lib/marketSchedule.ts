@@ -190,7 +190,7 @@ export async function getMarketStateDescription(): Promise<string> {
         case 'POST_MARKET':
             return 'After hours'
         case 'OVERNIGHT_RESET':
-            return 'Market closed - showing reset values'
+            return 'Market closed for the night'
         default:
             return 'Market status unknown'
     }
