@@ -404,6 +404,11 @@
     "year": "Siste 12 måneder",
     "approximately": "ca.",
     "explanation": "Gjelder hele porteføljen med kontanter, og er justert for innskudd og uttak.",
+    "index": "Oslo Børs {change}",
+    "indexName": "Oslo Børs (OSEBX)",
+    "chart": "Utvikling dag for dag. Bruk piltastene for å flytte deg.",
+    "noTradingDays": "Ingen børsdager i denne perioden ennå.",
+    "indexExplanation": "Oslo Børs er hovedindeksen OSEBX, med utbytte.",
     "estimated": "Gamle sluttkurser mangler for {shares}, så «ca.»-tallene bygger på klubbens egne handler i dem."
   }
 }
