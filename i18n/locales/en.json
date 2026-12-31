@@ -404,6 +404,11 @@
     "year": "Last 12 months",
     "approximately": "ca.",
     "explanation": "Covers the whole portfolio including cash, adjusted for deposits and withdrawals.",
+    "index": "Oslo Børs {change}",
+    "indexName": "Oslo Børs (OSEBX)",
+    "chart": "Performance day by day. Use the arrow keys to move.",
+    "noTradingDays": "No trading days in this period yet.",
+    "indexExplanation": "Oslo Børs is the main index, OSEBX, including dividends.",
     "estimated": "Old closing prices are missing for {shares}, so the approximate figures use the club's own trades in them."
   }
 }

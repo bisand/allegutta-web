@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import db from './db'
 import { fetchWithRetry } from '~~/server/utils/fetchWithRetry'
 import { savePriceHistory } from './priceHistory'
+import { INDEX } from './returns'
 import { isOvernightResetPeriod, getMarketStateDescription } from './marketSchedule'
 
 interface CacheData {
@@ -117,6 +118,13 @@ export class MarketDataWorkerV2 {
 
     private async ensureMarketDataRecords(): Promise<void> {
         console.log('Ensuring market data records exist for current holdings...')
+
+        // The index is updated together with the shares
+        db.run(sql`
+            INSERT INTO market_data (isin, symbol, symbolYahoo, createdAt, updatedAt)
+            VALUES (${INDEX}, ${INDEX}, ${`${INDEX}.OL`}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+            ON CONFLICT(isin) DO NOTHING
+        `)
 
         // Get unique ISINs from holdings that don't have market data records
         const missingISINs = db.all(sql`
