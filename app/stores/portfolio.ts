@@ -74,7 +74,7 @@ export interface PortfolioDetails extends PortfolioSummary {
   athValue: number | null
   athDate: string | null
   lastUpdated: string
-  marketDataLastUpdated: string
+  lastTradeTime: string | null
 }
 
 export interface CreatePortfolioData {

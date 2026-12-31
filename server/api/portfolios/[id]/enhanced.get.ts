@@ -32,10 +32,10 @@ export default defineEventHandler(async (event) => {
     // Update ATH if current value exceeds previous high
     const athData = await updatePortfolioAth(portfolioId, summary.totalValue)
 
-    // Get most recent market data update
-    const marketDataLastUpdated = holdings.reduce<Date | null>(
-      (latest, h) => h.lastUpdated && (!latest || h.lastUpdated > latest) ? h.lastUpdated : latest, null
-    ) ?? portfolio.updatedAt
+    // When the shares last traded, not when the prices were fetched
+    const lastTradeTime = holdings.reduce<Date | null>(
+      (latest, h) => h.regularMarketTime && (!latest || h.regularMarketTime > latest) ? h.regularMarketTime : latest, null
+    )
 
     // Enhanced portfolio data
     const enhancedData = {
@@ -54,7 +54,7 @@ export default defineEventHandler(async (event) => {
 
       // Last updated
       lastUpdated: portfolio.updatedAt,
-      marketDataLastUpdated
+      lastTradeTime
     }
 
     return enhancedData
