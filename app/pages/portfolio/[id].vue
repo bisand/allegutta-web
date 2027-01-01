@@ -33,7 +33,14 @@
             <p v-if="portfolio.lastTradeTime" class="mt-2 text-sm text-gray-600 dark:text-gray-400">{{ $t('portfolioPage.pricesFrom', { time: formatDateTime(portfolio.lastTradeTime) }) }}</p>
           </div>
 
-          <dl class="grid grid-cols-2 gap-x-6 sm:gap-x-12">
+          <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:flex sm:gap-x-12">
+            <div class="col-span-2">
+              <dt class="text-gray-600 dark:text-gray-400">{{ $t('portfolioPage.breakdown.cash') }}</dt>
+              <dd class="text-xl font-semibold text-gray-900 dark:text-white">{{ money(portfolio.cashBalance) }}</dd>
+              <dd v-if="portfolio.totalValue > 0" class="text-sm text-gray-600 dark:text-gray-400">
+                {{ $t('portfolioPage.ofTotalValue', { percent: formatNumber(portfolio.cashBalance / portfolio.totalValue * 100) }) }}
+              </dd>
+            </div>
             <div>
               <dt class="text-gray-600 dark:text-gray-400">{{ $t('portfolioPage.totalReturn') }}</dt>
               <dd class="text-xl font-semibold" :class="changeClass(portfolio.totalReturn)">{{ change(portfolio.totalReturn) }}</dd>

@@ -285,6 +285,7 @@
     "sortLabel": "Sorter beholdningen",
     "totalReturn": "Avkastning siden start",
     "ofDeposits": "{percent} % av alle innskudd",
+    "ofTotalValue": "{percent} % av totalverdien",
     "pricesFrom": "Kurser fra {time}",
     "breakdown": {
       "title": "Fordeling",
