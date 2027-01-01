@@ -359,6 +359,7 @@
       "run": "Importer transaksjoner",
       "running": "Importerer …",
       "done": "{imported} transaksjoner importert, {skipped} hoppet over.",
+      "matched": "{count} var allerede ført for hånd. De fikk dato, beløp og gebyr fra megleren.",
       "errors": "Disse radene ble ikke importert:"
     },
     "tickerTaken": "Et annet selskap i porteføljen har allerede denne tickeren."
