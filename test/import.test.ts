@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+import { beforeEach, mock, test } from 'node:test'
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
+import { parseCSVLine } from '../shared/utils/csv.ts'
+
+// Runs the real endpoint on an empty database. Nuxt normally supplies these functions and finds files without ".ts".
+registerHooks({
+  resolve: (specifier, context, next) => next(/^\.{1,2}\/(.*\/)?[^./]+$/.test(specifier) && !context.parentURL?.includes('node_modules') ? `${specifier}.ts` : specifier, context)
+})
+process.env.NUXT_DATABASE_URL = ':memory:'
+let token = ''
+Object.assign(globalThis, {
+  parseCSVLine,
+  defineEventHandler: (handler: unknown) => handler,
+  getCookie: () => token,
+  getRouterParam: (event: { id: string }) => event.id,
+  readBody: (event: { csvData: string }) => event,
+  createError: (input: { statusMessage: string }) => Object.assign(new Error(input.statusMessage), input)
+})
+mock.method(console, 'log', () => {})
+mock.method(console, 'error', () => {})
+
+const { default: db, tables } = await import('../server/lib/db.ts')
+const { approveDevice, startDevice } = await import('../server/lib/devices.ts')
+const { default: handler } = await import('../server/api/portfolios/[id]/transactions/import.post.ts')
+migrate(db, { migrationsFolder: 'drizzle' })
+
+const headers = ['Id', 'Bokføringsdag', 'Transaksjonstype', 'Verdipapir', 'ISIN', 'Antall', 'Kurs', 'Totale Avgifter', 'Beløp', 'Saldo', 'Transaksjonstekst']
+const file = (...rows: Record<string, string | number>[]) =>
+  [headers, ...rows.map(row => headers.map(header => row[header] ?? ''))].map(line => line.map(value => `"${value}"`).join('\t')).join('\r\n')
+const load = async (csvData: string, id = 'mine') =>
+  (await (handler as unknown as (event: object) => Promise<{ data: object }>)({ id, csvData, method: 'POST' })).data
+
+const stored = () => db.select().from(tables.transactions).all()
+const cash = () => db.select().from(tables.portfolios).all().find(p => p.id === 'mine')!.cashBalance
+const holdings = () => db.select().from(tables.holdings).all().map(h => [h.symbol, h.quantity, h.avgPrice])
+
+beforeEach(() => {
+  db.delete(tables.users).run()
+  for (const table of [tables.transactions, tables.holdings, tables.portfolios, tables.devices]) db.delete(table).run()
+  for (const [user, portfolio] of [['me', 'mine'], ['other', 'theirs']] as const) {
+    db.insert(tables.users).values({ id: user, kindeId: user, email: `${user}@example.com`, updatedAt: new Date() }).run()
+    db.insert(tables.portfolios).values({ id: portfolio, userId: user, name: portfolio, updatedAt: new Date() }).run()
+  }
+  token = startDevice(db, 'test')!.token
+  approveDevice(db, db.select().from(tables.devices).get()!.id, { userId: 'me', canEdit: true, remember: false })
+})
+
+const deposit = { Id: 1, Bokføringsdag: '2025-01-02', Transaksjonstype: 'INNSKUDD', Beløp: '10 000,00', Saldo: '10 000,00' }
+const buy = { Id: 2, Bokføringsdag: '2025-01-03', Transaksjonstype: 'KJØPT', Verdipapir: 'Abc', ISIN: 'NO0000000001', Antall: 10, Kurs: '100,50', 'Totale Avgifter': 29, Beløp: '-1 034,00', Saldo: '8 966,00' }
+const dividend = { Id: 3, Bokføringsdag: '2025-02-03', Transaksjonstype: 'UTBYTTE', Verdipapir: 'ABC', Antall: 10, Kurs: '2,5', Beløp: '25,00', Saldo: '8 991,00', Transaksjonstekst: 'UTBYTTE ABC 2,5 NOK' }
+const withdrawal = { Id: 4, Bokføringsdag: '2025-02-04', Transaksjonstype: 'UTTAK INTERNET', Beløp: '-991,00', Saldo: '8 000,00' }
+const all = [withdrawal, dividend, buy, deposit] // the broker lists the newest first
+
+test('a file gives the right cash, shares and cost', async () => {
+  assert.deepEqual(await load(file(...all)), { imported: 4, skipped: 0, errors: [] })
+  assert.deepEqual(stored().map(t => [t.type, t.symbol, t.quantity, t.price, t.fees, t.amount]), [
+    ['DEPOSIT', 'CASH', 10000, 1, 0, 10000],
+    ['BUY', 'ABC', 10, 100.5, 29, -1034],
+    ['DIVIDEND', 'CASH', 25, 1, 0, 25],
+    ['WITHDRAWAL', 'CASH', -991, 1, 0, -991]
+  ])
+  assert.equal(cash(), 8000)
+  assert.deepEqual(holdings(), [['ABC', 10, 103.4]])
+})
+
+test('importing the same file again changes nothing', async () => {
+  await load(file(...all))
+  assert.deepEqual(await load(file(...all)), { imported: 0, skipped: 4, errors: [] })
+  assert.equal(stored().length, 4)
+  assert.equal(cash(), 8000)
+})
+
+test('a newer file that overlaps adds only what is new', async () => {
+  await load(file(buy, deposit))
+  assert.deepEqual(await load(file(...all)), { imported: 2, skipped: 2, errors: [] })
+  assert.equal(stored().length, 4)
+  assert.equal(cash(), 8000)
+})
+
+// The balance adjustment for the missing history stays when that history is imported, so it counts twice
+test('older transactions can be imported after newer ones', { todo: 'cash becomes 16966' }, async () => {
+  await load(file(withdrawal, dividend))
+  assert.equal(cash(), 8000)
+  await load(file(buy, deposit))
+  assert.equal(cash(), 8000)
+})
+
+test('cash follows the balance from the broker', async () => {
+  await load(file(deposit, { ...buy, Saldo: '8 900,00' }))
+  assert.deepEqual(stored().filter(t => t.type === 'SALDO_ADJUSTMENT').map(t => t.amount), [-66])
+  assert.equal(cash(), 8900)
+})
+
+test('lines that cannot be read are reported and the rest is imported', async () => {
+  const result = await load(`${file(deposit, { ...buy, Bokføringsdag: '03.01.2025' }, { ...buy, Antall: 0 }, { ...buy, Transaksjonstype: 'NOE NYTT' })}\r\n"5"\t"2025-01-03"`) as { imported: number, skipped: number, errors: string[] }
+  assert.equal(result.imported, 1)
+  assert.equal(result.skipped, 1)
+  assert.deepEqual(result.errors.map(error => error.split(':')[0]).sort(), ['Line 3', 'Line 4', 'Line 6'])
+  assert.equal(cash(), 10000)
+})
+
+test('nobody can import into the portfolio of someone else', async () => {
+  await assert.rejects(load(file(deposit), 'theirs'), /Portfolio not found/)
+  assert.equal(stored().length, 0)
+})
+
+test('quotes and tabs inside a value are kept', () => {
+  assert.deepEqual(parseCSVLine('"a\tb"\t"say ""hi"""\t\t1\r'), ['a\tb', 'say "hi"', '', '1'])
+})
