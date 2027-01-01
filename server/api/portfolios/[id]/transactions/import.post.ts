@@ -1,4 +1,4 @@
-import { and, eq, gte, isNotNull, lt, ne, sql } from 'drizzle-orm'
+import { and, eq, gte, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import db, { eqOrNull, tables } from '../../../../lib/db'
 import { getRequiredAuth } from '../../../../lib/auth'
 import { updateCashBalance, updateHoldings } from '../../../../lib/portfolioCalculations'
@@ -76,6 +76,18 @@ function parseNorwegianNumber(numberStr: string): number {
   return parseFloat(numberStr.replace(/\s/g, '').replace(',', '.')) || 0
 }
 
+type Movement = Pick<TransactionData, 'symbol' | 'quantity' | 'price' | 'date' | 'amount'> & { type: string }
+
+const daysApart = (a: Movement, b: Movement) => Math.abs(a.date.getTime() - b.date.getTime()) / (24 * 60 * 60 * 1000)
+
+/** People round prices, guess fees and use the trade date, so an entry typed in by hand rarely equals the broker's exactly */
+function isSameTransaction(typed: Movement, broker: Movement) {
+  if (typed.type !== broker.type || daysApart(typed, broker) > 7) return false
+  if (broker.symbol !== 'CASH' && typed.symbol !== broker.symbol) return false
+  const sameAmount = !!broker.amount && Math.abs((typed.amount ?? 0) - broker.amount) <= 1
+  return sameAmount || (typed.quantity === broker.quantity && Math.abs(typed.price - broker.price) <= broker.price * 0.01)
+}
+
 // POST /api/portfolios/[id]/transactions/import - Import transactions from CSV
 export default defineEventHandler(async (event) => {
 
@@ -125,6 +137,8 @@ export default defineEventHandler(async (event) => {
     const errors: string[] = []
     let successCount = 0
     let skippedCount = 0
+    let matchedCount = 0
+    const knownIds = new Set<string>()
 
     // Parse all transactions first to sort them chronologically
     const parsedTransactions: Array<{
@@ -250,16 +264,29 @@ export default defineEventHandler(async (event) => {
         const existingTransaction = db.select().from(tables.transactions)
           .where(and(
             eq(tables.transactions.portfolioId, portfolioId),
-            eq(tables.transactions.symbol, symbol),
             eq(tables.transactions.type, transactionType),
-            eq(tables.transactions.date, parseNorwegianDate(csvRow.Bokføringsdag)),
-            eq(tables.transactions.quantity, finalQuantity),
-            eq(tables.transactions.price, finalPrice),
-            eqOrNull(tables.transactions.notes, notesOriginal)
+            or(
+              and(
+                eq(tables.transactions.symbol, symbol),
+                eq(tables.transactions.date, parseNorwegianDate(csvRow.Bokføringsdag)),
+                eq(tables.transactions.quantity, finalQuantity),
+                eq(tables.transactions.price, finalPrice),
+                eqOrNull(tables.transactions.notes, notesOriginal)
+              ),
+              // Entries typed in by hand keep their own note and symbol when they get their number from the broker
+              parsedVerificationNumber
+                ? and(
+                    eq(tables.transactions.verificationNumber, parsedVerificationNumber),
+                    eq(tables.transactions.amount, amount),
+                    symbol === 'CASH' ? undefined : and(eq(tables.transactions.symbol, symbol), eq(tables.transactions.quantity, finalQuantity))
+                  )
+                : undefined
+            )
           ))
           .get()
 
         if (existingTransaction) {
+          knownIds.add(existingTransaction.id)
           skippedCount++
           continue // Skip duplicate transactions
         }
@@ -320,19 +347,41 @@ export default defineEventHandler(async (event) => {
           .where(and(inPortfolio, lt(tables.transactions.date, nextDay(day))))
           .get()!.total
 
-        // The broker's balance after each day from the first new one. Filling in older transactions must not change the cash
-        // on later days that already match it. Balances that do not match were calculated here, not by the broker.
-        const firstDay = Math.min(...transactions.map(t => t.date.getTime()))
+        // Entries typed in by hand lack the broker's number. When the file has the same one, give it the details from
+        // the broker instead of adding it again, but keep the note.
+        const typed = tx.select().from(tables.transactions).where(and(inPortfolio, isNull(tables.transactions.verificationNumber))).all()
+          .filter(t => !knownIds.has(t.id))
+        const pairs = transactions.map((transaction) => {
+          const match = typed.filter(t => isSameTransaction(t, transaction))
+            .sort((a, b) => daysApart(a, transaction) - daysApart(b, transaction))[0]
+          if (match) typed.splice(typed.indexOf(match), 1)
+          return { transaction, match }
+        })
+
+        // The broker's balance after each day from the first changed one. Filling in older transactions must not change the
+        // cash on later days that already match it. Balances that do not match were calculated here, not by the broker.
+        const changedDays = pairs.flatMap(({ transaction, match }) => [transaction, match ?? transaction]).map(t => t.date.getTime())
+        const firstDay = Math.min(...changedDays)
         const expected = new Map(tx.select({ date: tables.transactions.date, saldo: tables.transactions.saldo }).from(tables.transactions)
           .where(and(inPortfolio, gte(tables.transactions.date, new Date(firstDay)), isNotNull(tables.transactions.saldo), ne(tables.transactions.type, 'SALDO_ADJUSTMENT')))
           .all()
           .map(t => [t.date.getTime(), t.saldo!] as const)
           .filter(([day, balance]) => Math.abs(cashAfter(day) - balance) <= 1))
+        for (const day of changedDays) expected.delete(day)
 
-        for (const transaction of transactions) {
-          expected.delete(transaction.date.getTime())
-          tx.insert(tables.transactions).values({ ...transaction, id: `txn-${portfolioId}-${crypto.randomUUID()}`, updatedAt: new Date() }).run()
-          successCount++
+        for (const { transaction, match } of pairs) {
+          const { symbol, quantity, price, fees, isin, notes, ...details } = transaction
+          const updatedAt = new Date()
+          if (match) {
+            // A dividend typed in on a share stays there, with the number of shares
+            const trade = match.symbol === symbol ? { quantity, price, fees } : {}
+            tx.update(tables.transactions).set({ ...details, ...trade, isin: isin ?? match.isin, notes: match.notes ?? notes, updatedAt })
+              .where(eq(tables.transactions.id, match.id)).run()
+            matchedCount++
+          } else {
+            tx.insert(tables.transactions).values({ ...transaction, id: `txn-${portfolioId}-${crypto.randomUUID()}`, updatedAt }).run()
+            successCount++
+          }
         }
 
         // The file knows best; the rows are sorted, so the last balance of a day wins
@@ -374,9 +423,10 @@ export default defineEventHandler(async (event) => {
 
     return {
       success: true,
-      message: `Import completed. ${successCount} transactions imported, ${skippedCount} skipped.`,
+      message: `Import completed. ${successCount} transactions imported, ${matchedCount} matched, ${skippedCount} skipped.`,
       data: {
         imported: successCount,
+        matched: matchedCount,
         skipped: skippedCount,
         errors: errors
       }

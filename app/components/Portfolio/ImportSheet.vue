@@ -2,6 +2,7 @@
   <UISheet :open="open" :title="$t('portfolioPage.importTransactions')" @close="emit('close')" @submit="submit">
     <div v-if="result" role="status" class="space-y-2 text-gray-900 dark:text-white">
       <p class="font-medium">{{ $t('editor.import.done', { imported: result.imported, skipped: result.skipped }) }}</p>
+      <p v-if="result.matched">{{ $t('editor.import.matched', { count: result.matched }) }}</p>
       <template v-if="result.errors.length">
         <p>{{ $t('editor.import.errors') }}</p>
         <ul class="list-disc space-y-1 pl-5 text-sm text-red-700 dark:text-red-400">
@@ -45,7 +46,7 @@ const { t } = useI18n()
 
 const csvData = ref('')
 const preview = ref<Record<string, string>[]>([])
-const result = ref<{ imported: number, skipped: number, errors: string[] } | null>(null)
+const result = ref<{ imported: number, matched: number, skipped: number, errors: string[] } | null>(null)
 const importing = ref(false)
 const error = ref('')
 
@@ -77,7 +78,7 @@ async function submit() {
   importing.value = true
   error.value = ''
   try {
-    const response = await $fetch<{ data: { imported: number, skipped: number, errors: string[] } }>(`/api/portfolios/${props.portfolioId}/transactions/import`, {
+    const response = await $fetch<{ data: { imported: number, matched: number, skipped: number, errors: string[] } }>(`/api/portfolios/${props.portfolioId}/transactions/import`, {
       method: 'POST',
       body: { csvData: csvData.value }
     })

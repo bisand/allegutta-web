@@ -359,6 +359,7 @@
       "run": "Import transactions",
       "running": "Importing…",
       "done": "{imported} transactions imported, {skipped} skipped.",
+      "matched": "{count} were already entered by hand. They now have the date, amount and fees from the broker.",
       "errors": "These rows were not imported:"
     },
     "tickerTaken": "Another company in the portfolio already has this ticker."
