@@ -1,4 +1,4 @@
-import { and, eq, lt, sql } from 'drizzle-orm'
+import { and, eq, gte, isNotNull, lt, ne, sql } from 'drizzle-orm'
 import db, { eqOrNull, tables } from '../../../../lib/db'
 import { getRequiredAuth } from '../../../../lib/auth'
 import { updateCashBalance, updateHoldings } from '../../../../lib/portfolioCalculations'
@@ -310,94 +310,66 @@ export default defineEventHandler(async (event) => {
       }
     }
 
-    // Create transactions one by one and maintain saldo validation during import
-    const portfolioCurrency = portfolio.currency || 'NOK'
-    const cashSymbol = 'CASH'
-
-    console.log(`📈 About to process ${transactions.length} transactions for holdings updates`)
-
     if (transactions.length > 0) {
-      console.log(`📊 Processing ${transactions.length} transactions with saldo validation...`)
+      const inPortfolio = eq(tables.transactions.portfolioId, portfolioId)
+      const nextDay = (day: number) => new Date(day + 24 * 60 * 60 * 1000)
 
-      // Continue from what is already booked up to and including the first imported day
-      const firstDate = Math.min(...transactions.map(t => t.date.getTime()))
-      const booked = db.select({ amount: sql<number>`COALESCE(SUM(${tables.transactions.amount}), 0)` })
-        .from(tables.transactions)
-        .where(and(eq(tables.transactions.portfolioId, portfolioId), lt(tables.transactions.date, new Date(firstDate + 24 * 60 * 60 * 1000))))
-        .get()
-      let expectedSaldo = booked?.amount ?? 0
+      db.transaction((tx) => {
+        const cashAfter = (day: number) => tx.select({ total: sql<number>`COALESCE(SUM(${tables.transactions.amount}), 0)` })
+          .from(tables.transactions)
+          .where(and(inPortfolio, lt(tables.transactions.date, nextDay(day))))
+          .get()!.total
 
-      for (const transactionData of transactions) {
-        // Create the transaction
-        const createdTransaction = db.insert(tables.transactions)
-          .values({
-            ...transactionData,
-            id: `txn-${portfolioId}-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`, // Generate unique ID
-            updatedAt: new Date()
-          })
-          .returning()
-          .get()
+        // The broker's balance after each day from the first new one. Filling in older transactions must not change the cash
+        // on later days that already match it. Balances that do not match were calculated here, not by the broker.
+        const firstDay = Math.min(...transactions.map(t => t.date.getTime()))
+        const expected = new Map(tx.select({ date: tables.transactions.date, saldo: tables.transactions.saldo }).from(tables.transactions)
+          .where(and(inPortfolio, gte(tables.transactions.date, new Date(firstDay)), isNotNull(tables.transactions.saldo), ne(tables.transactions.type, 'SALDO_ADJUSTMENT')))
+          .all()
+          .map(t => [t.date.getTime(), t.saldo!] as const)
+          .filter(([day, balance]) => Math.abs(cashAfter(day) - balance) <= 1))
 
-        successCount++
-        console.log(`✅ Created transaction: ${createdTransaction.type} ${createdTransaction.symbol} (${createdTransaction.date.toISOString().split('T')[0]})`)
-
-        // If this transaction has a saldo value, check for discrepancy using simple calculation
-        if (createdTransaction.saldo !== null && createdTransaction.saldo !== undefined) {
-          // Use the original beløp amount for accurate cash flow calculation
-          // The amount already has the correct sign: positive = cash inflow, negative = cash outflow
-          const cashImpact = createdTransaction.amount || 0
-
-          expectedSaldo += cashImpact
-          const brokerSaldo = createdTransaction.saldo
-          const discrepancy = expectedSaldo - brokerSaldo
-
-          console.log(`🔍 Simple saldo check: expected=${expectedSaldo}, broker=${brokerSaldo}, discrepancy=${discrepancy}`)
-
-          // Create adjustment if discrepancy is significant (more than a few kr as requested)
-          if (Math.abs(discrepancy) > 1.0) {  // Allow a few kr up and down
-            console.log(`⚠️  Saldo discrepancy detected: ${discrepancy} ${portfolioCurrency}. Creating immediate adjustment.`)
-
-            const adjustmentPrice = 1.0
-            const adjustmentTransaction = db.insert(tables.transactions)
-              .values({
-                id: `txn-${portfolioId}-${crypto.randomUUID()}`,
-                portfolioId: portfolioId,
-                symbol: cashSymbol,
-                type: 'SALDO_ADJUSTMENT',
-                quantity: -discrepancy,  // Negative to correct the discrepancy
-                price: adjustmentPrice,
-                fees: 0,
-                amount: -(discrepancy * adjustmentPrice),
-                currency: portfolioCurrency,
-                date: new Date(createdTransaction.date.getTime() + 1000), // 1 second after the reference transaction
-                notes: `Saldo adjustment after ${createdTransaction.type} ${createdTransaction.symbol}. Expected: ${expectedSaldo}, Broker: ${brokerSaldo}, Adjustment: ${-discrepancy}`,
-                saldo: brokerSaldo,
-                createdAt: new Date(),
-                updatedAt: new Date()
-              })
-              .returning()
-              .get()
-
-            // Update our expected saldo to match broker
-            expectedSaldo = brokerSaldo
-            console.log(`✅ Created saldo adjustment: ${adjustmentTransaction.quantity} ${portfolioCurrency}`)
-          } else {
-            // Update our expected saldo to match broker for next calculation
-            expectedSaldo = brokerSaldo
-            console.log(`✅ Saldo within tolerance (${discrepancy} <= 1.0 kr), using broker value: ${brokerSaldo}`)
-          }
+        for (const transaction of transactions) {
+          expected.delete(transaction.date.getTime())
+          tx.insert(tables.transactions).values({ ...transaction, id: `txn-${portfolioId}-${crypto.randomUUID()}`, updatedAt: new Date() }).run()
+          successCount++
         }
-      }
 
-      // Update cash balance and all holdings after all transactions are processed
-      console.log(`🔄 Recalculating cash balance and all holdings`)
+        // The file knows best; the rows are sorted, so the last balance of a day wins
+        for (const { date, csvRow } of parsedTransactions) {
+          if (csvRow.Saldo && date.getTime() >= firstDay) expected.set(date.getTime(), parseNorwegianNumber(csvRow.Saldo))
+        }
 
-      // Update cash balance first
+        for (const [day, balance] of [...expected].sort(([a], [b]) => a - b)) {
+          if (Math.abs(cashAfter(day) - balance) <= 1) continue
+
+          // Replace the adjustment of that day, which shrinks or disappears when the missing history arrives
+          tx.delete(tables.transactions)
+            .where(and(inPortfolio, eq(tables.transactions.type, 'SALDO_ADJUSTMENT'), gte(tables.transactions.date, new Date(day)), lt(tables.transactions.date, nextDay(day))))
+            .run()
+          const adjustment = balance - cashAfter(day)
+          if (Math.abs(adjustment) <= 1) continue
+
+          tx.insert(tables.transactions).values({
+            id: `txn-${portfolioId}-${crypto.randomUUID()}`,
+            portfolioId,
+            symbol: 'CASH',
+            type: 'SALDO_ADJUSTMENT',
+            quantity: adjustment,
+            price: 1,
+            fees: 0,
+            amount: adjustment,
+            currency: portfolio.currency || 'NOK',
+            date: new Date(day + 1000), // after the other transactions that day
+            notes: `Saldo adjustment. Expected: ${balance - adjustment}, Broker: ${balance}, Adjustment: ${adjustment}`,
+            saldo: balance,
+            updatedAt: new Date()
+          }).run()
+        }
+      })
+
       await updateCashBalance(portfolioId)
-
       updateHoldings(portfolioId)
-
-      console.log(`✅ Import holdings update completed`)
     }
 
     return {

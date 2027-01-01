@@ -79,17 +79,48 @@ test('a newer file that overlaps adds only what is new', async () => {
   assert.equal(cash(), 8000)
 })
 
-// The balance adjustment for the missing history stays when that history is imported, so it counts twice
-test('older transactions can be imported after newer ones', { todo: 'cash becomes 16966' }, async () => {
+const adjustments = () => stored().filter(t => t.type === 'SALDO_ADJUSTMENT').map(t => t.amount)
+
+test('older transactions replace the adjustment for missing history', async () => {
   await load(file(withdrawal, dividend))
+  assert.deepEqual(adjustments(), [8966])
   assert.equal(cash(), 8000)
-  await load(file(buy, deposit))
+
+  await load(file(buy))
+  assert.deepEqual(adjustments(), [10000])
+  await load(file(deposit))
+  assert.deepEqual(adjustments(), [])
+  assert.equal(stored().length, 4)
   assert.equal(cash(), 8000)
+})
+
+test('a gap in the middle can be filled in later', async () => {
+  await load(file(withdrawal, dividend, deposit))
+  assert.deepEqual(adjustments(), [-1034])
+  await load(file(...all))
+  assert.deepEqual(adjustments(), [])
+  assert.equal(cash(), 8000)
+})
+
+test('an older import leaves later corrections by hand alone', async () => {
+  await load(file(withdrawal, dividend, deposit))
+  const values = { portfolioId: 'mine', symbol: 'CASH', quantity: 50, price: 1, amount: 50, updatedAt: new Date() }
+  db.insert(tables.transactions).values({ ...values, id: 'by hand', type: 'DEPOSIT', date: new Date(2025, 1, 4) }).run()
+  await load(file(buy))
+  assert.equal(cash(), 8050)
+})
+
+test('a balance that never matched the cash does not hide a missing transaction', async () => {
+  await load(file(withdrawal, dividend, buy, deposit))
+  db.update(tables.transactions).set({ saldo: -5000 }).run()
+  await load(file({ Id: 9, Bokføringsdag: '2025-01-10', Transaksjonstype: 'INNSKUDD', Beløp: 500 }))
+  assert.equal(cash(), 8500)
+  assert.deepEqual(adjustments(), [])
 })
 
 test('cash follows the balance from the broker', async () => {
   await load(file(deposit, { ...buy, Saldo: '8 900,00' }))
-  assert.deepEqual(stored().filter(t => t.type === 'SALDO_ADJUSTMENT').map(t => t.amount), [-66])
+  assert.deepEqual(adjustments(), [-66])
   assert.equal(cash(), 8900)
 })
 
@@ -98,7 +129,7 @@ test('lines that cannot be read are reported and the rest is imported', async ()
   assert.equal(result.imported, 1)
   assert.equal(result.skipped, 1)
   assert.deepEqual(result.errors.map(error => error.split(':')[0]).sort(), ['Line 3', 'Line 4', 'Line 6'])
-  assert.equal(cash(), 10000)
+  assert.equal(cash(), 8966) // the broker's balance that day, also without the unreadable purchase
 })
 
 test('nobody can import into the portfolio of someone else', async () => {
