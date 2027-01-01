@@ -285,6 +285,7 @@
     "sortLabel": "Sort holdings",
     "totalReturn": "Return since the start",
     "ofDeposits": "{percent}% of all deposits",
+    "ofTotalValue": "{percent}% of the total value",
     "pricesFrom": "Prices from {time}",
     "breakdown": {
       "title": "Breakdown",
