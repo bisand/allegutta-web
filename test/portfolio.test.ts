@@ -27,18 +27,20 @@ test('the summary adds up and separates payouts from deposits', () => {
     [{ quantity: 5, avgPrice: 50, currentPrice: 55, regularMarketChange: 5 }],
     1000 - 200 - 500 + 300 + 20 + 10,
     [
-      { type: 'DEPOSIT', symbol: 'CASH', amount: 1000 },
-      { type: 'WITHDRAWAL', symbol: 'CASH', amount: -200 },
-      { type: 'DIVIDEND', symbol: 'CASH', amount: 20 },
-      { type: 'DEPOSIT', symbol: 'ABC', amount: 10 },
-      { type: 'BUY', symbol: 'ABC', amount: -500 },
-      { type: 'SELL', symbol: 'ABC', amount: 300 }
+      { type: 'DEPOSIT', symbol: 'CASH', amount: 1000, year: 2001 },
+      { type: 'WITHDRAWAL', symbol: 'CASH', amount: -200, year: 2002 },
+      { type: 'DIVIDEND', symbol: 'CASH', amount: 20, year: 2001 },
+      { type: 'DEPOSIT', symbol: 'ABC', amount: 10, year: 2003 },
+      { type: 'BUY', symbol: 'ABC', amount: -500, year: 2001 },
+      { type: 'SELL', symbol: 'ABC', amount: 300, year: 2004 }
     ]
   )
   assert.equal(s.totalValue, 905)
   assert.equal(s.deposits, 1000)
   assert.equal(s.netDeposits, 800)
   assert.equal(s.dividends, 30)
+  assert.deepEqual(s.dividendsPerYear, [{ year: 2001, amount: 20 }, { year: 2002, amount: 0 }, { year: 2003, amount: 10 }])
+  assert.deepEqual(summarizePortfolio([], 0, []).dividendsPerYear, [])
   assert.equal(s.unrealised, 25)
   assert.equal(s.realised, 50)
   assert.equal(s.totalReturn, 105)

@@ -413,6 +413,12 @@
     "indexExplanation": "Oslo Børs er hovedindeksen OSEBX, med utbytte.",
     "estimated": "Gamle sluttkurser mangler for {shares}, så «ca.»-tallene bygger på klubbens egne handler i dem."
   },
+  "dividends": {
+    "title": "Utbytte per år",
+    "total": "{amount} siden {year}.",
+    "thousands": "Tall i tusen kroner.",
+    "soFar": "{year} er hittil i år."
+  },
   "year": {
     "title": "Året {year}",
     "link": "Året {year} oppsummert",

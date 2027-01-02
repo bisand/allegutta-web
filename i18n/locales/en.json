@@ -413,6 +413,12 @@
     "indexExplanation": "Oslo Børs is the main index, OSEBX, including dividends.",
     "estimated": "Old closing prices are missing for {shares}, so the approximate figures use the club's own trades in them."
   },
+  "dividends": {
+    "title": "Dividends per year",
+    "total": "{amount} since {year}.",
+    "thousands": "Figures in thousands of kroner.",
+    "soFar": "{year} is the year so far."
+  },
   "year": {
     "title": "The year {year}",
     "link": "Summary of {year}",

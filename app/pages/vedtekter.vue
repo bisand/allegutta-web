@@ -1,7 +1,7 @@
 <template>
   <div class="mx-auto max-w-5xl px-4 py-12 sm:px-6 sm:py-16">
     <h1 class="text-4xl font-semibold tracking-tight text-balance text-gray-900 dark:text-white" lang="nb">Vedtekter for Aksjespareklubben Allegutta</h1>
-    <p class="mt-4 max-w-prose text-gray-700 dark:text-gray-300" lang="nb">Vedtatt 29. januar 2014, sist endret 22. desember 2021 av Bjørnar Næss.</p>
+    <p class="mt-4 max-w-prose text-gray-700 dark:text-gray-300" lang="nb">Vedtatt 29. januar 2014, sist endret 22. desember 2021.</p>
     <p v-if="locale !== 'no'" class="mt-2 text-gray-700 dark:text-gray-300">{{ $t('articles.norwegianOnly') }}</p>
 
     <div class="mt-10 gap-12 lg:grid lg:grid-cols-[16rem_1fr]" lang="nb">
@@ -74,7 +74,7 @@
           årlig av årsmøtet med minst ¾-flertall. Sparebeløpet skal innbetales
           første gang innen 1. april 2014 og deretter innen den 1. i hvert
           kvartal. Pengene skal innbetales til den av leder angitte konto, p.t. bankkonto
-          (kontonummeret er skjult her) som disponeres av Bjørnar Næss, som betaler inn til Aksjespareklubbens
+          (kontonummeret er skjult her) som disponeres av (navnet er skjult her), som betaler inn til Aksjespareklubbens
           depotkonto så snart alle andelseiere har betalt inn til bankkonto.
           Kapitalen kan økes ved utstedelse av andeler til nye eller eksisterende
           medlemmer og reduseres ved uttreden eller delvis uttreden. Jfr. <a href="#uttreden">§ 11</a> og
