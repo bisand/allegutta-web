@@ -35,10 +35,11 @@ export async function getHoldingsWithMarketData(portfolioId: string) {
 
 export async function getPortfolioSummary(portfolioId: string, cashBalance: number) {
   const holdings = await getHoldingsWithMarketData(portfolioId)
-  const flows = db.select({ type: tables.transactions.type, symbol: tables.transactions.symbol, amount: sql<number>`COALESCE(SUM(${tables.transactions.amount}), 0)` })
+  const year = sql<number>`CAST(strftime('%Y', ${tables.transactions.date} / 1000, 'unixepoch') AS INTEGER)`
+  const flows = db.select({ type: tables.transactions.type, symbol: tables.transactions.symbol, year, amount: sql<number>`COALESCE(SUM(${tables.transactions.amount}), 0)` })
     .from(tables.transactions)
     .where(eq(tables.transactions.portfolioId, portfolioId))
-    .groupBy(tables.transactions.type, tables.transactions.symbol)
+    .groupBy(tables.transactions.type, tables.transactions.symbol, year)
     .all()
   const summary = summarizePortfolio(holdings, cashBalance, flows)
   return { holdings, summary }

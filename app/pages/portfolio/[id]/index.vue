@@ -68,6 +68,8 @@
 
       <PortfolioBreakdown :summary="portfolio" :currency="portfolio.currency" />
 
+      <PortfolioDividends v-if="portfolio.dividendsPerYear.length" :summary="portfolio" :currency="portfolio.currency" />
+
       <PortfolioHoldingsTable :holdings="portfolio.holdings" />
 
       <section v-if="portfolio.holdings.length > 0" class="grid gap-6 md:grid-cols-3">

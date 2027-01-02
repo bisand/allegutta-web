@@ -9,7 +9,10 @@ export interface CashFlow {
   type: string
   symbol: string
   amount: number
+  year: number
 }
+
+const isDividend = (f: CashFlow) => f.type === 'DIVIDEND' || (f.type === 'DEPOSIT' && f.symbol !== 'CASH')
 
 export const holdingValue = (h: ValuedHolding) => h.quantity * (h.currentPrice || h.avgPrice)
 export const holdingCost = (h: ValuedHolding) => h.quantity * h.avgPrice
@@ -29,7 +32,15 @@ export function summarizePortfolio(holdings: ValuedHolding[], cashBalance: numbe
   const ownerFlow = (type: string) => sum(flows.filter(f => f.symbol === 'CASH' && f.type === type), f => f.amount)
   const deposits = ownerFlow('DEPOSIT')
   const netDeposits = deposits + ownerFlow('WITHDRAWAL')
-  const dividends = sum(flows.filter(f => f.type === 'DIVIDEND' || (f.type === 'DEPOSIT' && f.symbol !== 'CASH')), f => f.amount)
+  const payouts = flows.filter(isDividend)
+  const dividends = sum(payouts, f => f.amount)
+  // Every year from the first payout to the last, also those without any
+  const payoutYears = payouts.map(f => f.year)
+  const firstYear = Math.min(...payoutYears)
+  const dividendsPerYear = Array.from({ length: payouts.length && Math.max(...payoutYears) - firstYear + 1 }, (_, i) => ({
+    year: firstYear + i,
+    amount: sum(payouts.filter(f => f.year === firstYear + i), f => f.amount)
+  }))
 
   const dailyChangeValue = sum(holdings.filter(h => h.currentPrice), h => h.quantity * (h.regularMarketChange ?? 0))
 
@@ -41,6 +52,7 @@ export function summarizePortfolio(holdings: ValuedHolding[], cashBalance: numbe
     deposits,
     netDeposits,
     dividends,
+    dividendsPerYear,
     realised: totalValue - netDeposits - dividends - unrealised,
     unrealised,
     totalReturn: totalValue - netDeposits,
