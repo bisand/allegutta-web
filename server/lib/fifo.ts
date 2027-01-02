@@ -37,16 +37,16 @@ function takeOldest(lots: Lot[], quantity: number): Lot[] {
 const total = (lots: Lot[]) => lots.reduce((sum, lot) => sum + lot.quantity, 0)
 
 /** Splits, mergers and ISIN changes are booked as two entries sharing date and verification number: old shares out, new shares in */
-function pairConversions(transactions: LotTransaction[]) {
+export function pairConversions<T extends LotTransaction>(transactions: T[]) {
   const key = (t: LotTransaction) => `${t.date.getTime()}|${t.verificationNumber ?? ''}`
-  const out = new Map<string, LotTransaction[]>()
+  const out = new Map<string, T[]>()
   for (const t of transactions) {
     // A liquidation that paid out money is a sale, not a conversion
     if (t.type === 'EXCHANGE_OUT' || (t.type === 'LIQUIDATION' && !t.amount)) {
       out.set(key(t), [...out.get(key(t)) ?? [], t])
     }
   }
-  const pairs = new Map<LotTransaction, LotTransaction>()
+  const pairs = new Map<T, T>()
   for (const t of transactions) {
     const source = ['EXCHANGE_IN', 'SPIN_OFF_IN'].includes(t.type) && out.get(key(t))?.shift()
     if (source) pairs.set(t, source)

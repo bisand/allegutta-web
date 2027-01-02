@@ -1,6 +1,6 @@
 import { buildLots, type LotTransaction } from './fifo.ts'
 
-type Transaction = LotTransaction & { isin: string | null }
+export type Transaction = LotTransaction & { isin: string | null }
 
 export interface PeriodReturn {
   period: 'today' | 'week' | 'month' | 'quarter' | 'thisYear' | 'year'
@@ -16,8 +16,8 @@ export interface PeriodReturn {
 export const INDEX = 'OSEBX'
 
 const DAY = 24 * 60 * 60_000
-const isoDay = (date: Date) => date.toISOString().slice(0, 10)
-const until = (transactions: Transaction[], day: string) => {
+export const isoDay = (date: Date) => date.toISOString().slice(0, 10)
+export const until = <T extends Transaction>(transactions: T[], day: string) => {
   const end = Date.parse(day) + DAY
   return transactions.filter(t => t.date.getTime() < end)
 }
@@ -48,14 +48,15 @@ function tradePrice(transactions: Transaction[], symbol: string, day: string) {
   return before.price + (after.price - before.price) * Math.max(0, time - before.date.getTime()) / (after.date.getTime() - before.date.getTime())
 }
 
-type CloseOn = (isin: string, day: string) => number | undefined
+export type CloseOn = (isin: string, day: string) => number | undefined
 
 /** Cash and shares at the close on the given day. Returns null before the portfolio started and when a price is unknown. */
 export function valueOn(day: string, transactions: Transaction[], closeOn: CloseOn) {
   const earlier = until(transactions, day)
   if (!earlier.length) return null
 
-  let value = earlier.reduce((sum, t) => sum + (t.amount ?? 0), 0)
+  const cash = earlier.reduce((sum, t) => sum + (t.amount ?? 0), 0)
+  const holdings = new Map<string, { value: number, cost: number }>()
   const estimated: string[] = []
   for (const [symbol, lots] of buildLots(earlier.filter(t => t.symbol !== 'CASH'), () => {})) {
     const quantity = lots.reduce((sum, lot) => sum + lot.quantity, 0)
@@ -67,9 +68,10 @@ export function valueOn(day: string, transactions: Transaction[], closeOn: Close
       if (price === undefined) return null
       estimated.push(symbol)
     }
-    value += quantity * price
+    holdings.set(symbol, { value: quantity * price, cost: lots.reduce((sum, lot) => sum + lot.cost, 0) })
   }
-  return { value, estimated }
+  const value = [...holdings.values()].reduce((sum, holding) => sum + holding.value, cash)
+  return { value, estimated, cash, holdings }
 }
 
 /**

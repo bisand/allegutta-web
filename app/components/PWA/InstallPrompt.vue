@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="showInstallPrompt"
-    class="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-80 bg-white dark:bg-gray-800 shadow-lg rounded-lg p-4 border border-gray-200 dark:border-gray-700 z-50"
+    class="print:hidden fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-80 bg-white dark:bg-gray-800 shadow-lg rounded-lg p-4 border border-gray-200 dark:border-gray-700 z-50"
   >
     <div class="flex items-start space-x-3">
       <div class="shrink-0">

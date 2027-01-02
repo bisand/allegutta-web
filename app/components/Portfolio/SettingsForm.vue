@@ -28,6 +28,12 @@
       <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ $t('editor.highHelp') }}</p>
     </fieldset>
 
+    <div>
+      <label class="field-label" for="settings-shares">{{ $t('year.sharesField', { year: lastYear }) }}</label>
+      <input id="settings-shares" v-model="form.shares" class="field" type="number" inputmode="numeric" step="1" min="1">
+      <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ $t('year.sharesFieldHelp') }}</p>
+    </div>
+
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
     <div class="flex items-center gap-4">
       <button type="submit" class="btn btn-primary" :disabled="store.loading">{{ $t('common.save') }}</button>
@@ -51,7 +57,8 @@ const localePath = useLocalePath()
 const { t } = useI18n()
 
 const portfolio = computed(() => store.portfolios.find(p => p.id === props.portfolioId))
-const form = ref({ name: '', description: '', currency: 'NOK', isDefault: false, athValue: '' as number | '', athDate: null as string | null })
+const form = ref({ name: '', description: '', currency: 'NOK', isDefault: false, athValue: '' as number | '', athDate: null as string | null, shares: '' as number | '' })
+const lastYear = lastFinishedYear()
 const saved = ref(false)
 const error = ref('')
 
@@ -63,7 +70,8 @@ watch(portfolio, (p) => {
     currency: p.currency ?? 'NOK',
     isDefault: p.isDefault,
     athValue: p.athValue ?? '',
-    athDate: p.athDate ?? null
+    athDate: p.athDate ?? null,
+    shares: p.shareCounts?.[lastYear] ?? ''
   }
 }, { immediate: true })
 
@@ -71,7 +79,13 @@ async function save() {
   saved.value = false
   error.value = ''
   try {
-    await store.updatePortfolio(props.portfolioId, { ...form.value, athValue: form.value.athValue === '' ? null : form.value.athValue })
+    const { shares, ...fields } = form.value
+    const { [lastYear]: _, ...otherYears } = portfolio.value?.shareCounts ?? {}
+    await store.updatePortfolio(props.portfolioId, {
+      ...fields,
+      athValue: fields.athValue === '' ? null : fields.athValue,
+      shareCounts: shares === '' ? otherYears : { ...otherYears, [lastYear]: shares }
+    })
     saved.value = true
     emit('saved')
   } catch {

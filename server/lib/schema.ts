@@ -62,7 +62,9 @@ export const portfolios = sqliteTable('portfolios', {
   createdAt: now(),
   updatedAt: datetime().notNull(),
   athDate: datetime(),
-  athValue: real()
+  athValue: real(),
+  /** Number of shares in the club on 31 December, by year */
+  shareCounts: text({ mode: 'json' }).$type<Record<string, number>>()
 })
 
 export const transactions = sqliteTable('transactions', {
