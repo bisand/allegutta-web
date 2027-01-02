@@ -24,7 +24,7 @@ A modern portfolio management application built with Nuxt 4, featuring transacti
 - ✅ RESTful API endpoints:
   - `/api/portfolios` - Portfolio management
   - `/api/portfolios/[id]/transactions` - Transaction CRUD
-  - `/api/portfolios/[id]/holdings` - Holdings data
+  - `/api/portfolios/[id]/enhanced` - Portfolio with holdings and key figures
 - ✅ Database seeded with sample data for testing
 
 ### 3. **Authentication System**

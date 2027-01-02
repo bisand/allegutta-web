@@ -3,7 +3,7 @@
  * Manages portfolio ATH values and history
  */
 
-import { eq, isNull } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import db, { tables } from './db'
 
 export interface AthData {
@@ -77,35 +77,5 @@ export async function updatePortfolioAth(portfolioId: string, currentTotalValue:
   } catch (error) {
     console.error('Error updating portfolio ATH:', error)
     throw error
-  }
-}
-
-/**
- * Initializes ATH for existing portfolios (migration helper)
- */
-export async function initializeAthForExistingPortfolios() {
-  const portfolios = db.select().from(tables.portfolios).where(isNull(tables.portfolios.athValue)).all()
-
-  console.log(`Initializing ATH for ${portfolios.length} portfolios...`)
-
-  for (const portfolio of portfolios) {
-    try {
-      // Calculate current market value
-      const holdings = db.select().from(tables.holdings).where(eq(tables.holdings.portfolioId, portfolio.id)).all()
-      const currentMarketValue = holdings.reduce((total, holding) => {
-        return total + (holding.quantity * holding.avgPrice)
-      }, 0)
-
-      if (currentMarketValue > 0) {
-        db.update(tables.portfolios)
-          .set({ athValue: currentMarketValue, athDate: new Date() })
-          .where(eq(tables.portfolios.id, portfolio.id))
-          .run()
-
-        console.log(`✅ Initialized ATH for ${portfolio.name}: ${currentMarketValue.toFixed(0)} NOK`)
-      }
-    } catch (error) {
-      console.error(`Error initializing ATH for portfolio ${portfolio.id}:`, error)
-    }
   }
 }
