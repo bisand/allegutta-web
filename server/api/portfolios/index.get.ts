@@ -18,6 +18,7 @@ export default defineEventHandler(async (event) => {
       cashBalance: tables.portfolios.cashBalance,
       athValue: tables.portfolios.athValue,
       athDate: tables.portfolios.athDate,
+      shareCounts: tables.portfolios.shareCounts,
       createdAt: tables.portfolios.createdAt,
       updatedAt: tables.portfolios.updatedAt
       // Don't include userId for privacy

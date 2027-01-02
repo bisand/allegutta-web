@@ -61,6 +61,11 @@
 
       <PortfolioReturns :portfolio="portfolio" />
 
+      <NuxtLink v-if="portfolio.returns.some(item => item.period === 'thisYear')" :to="localePath(`/portfolio/${portfolio.id}/${lastYear}`)" class="btn btn-secondary">
+        <DocumentTextIcon class="size-5" aria-hidden="true" />
+        {{ $t('year.link', { year: lastYear }) }}
+      </NuxtLink>
+
       <PortfolioBreakdown :summary="portfolio" :currency="portfolio.currency" />
 
       <PortfolioHoldingsTable :holdings="portfolio.holdings" />
@@ -87,7 +92,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowPathIcon, PencilSquareIcon } from '@heroicons/vue/24/outline'
+import { ArrowPathIcon, DocumentTextIcon, PencilSquareIcon } from '@heroicons/vue/24/outline'
 import type { Holding, PortfolioDetails, Transaction } from '~/stores/portfolio'
 
 const route = useRoute()
@@ -109,6 +114,8 @@ const { stop } = useIntersectionObserver(useTemplateRef('transactionsSection'), 
   limit.value = undefined
   stop()
 }, { rootMargin: '300px' })
+
+const lastYear = lastFinishedYear()
 
 const refreshing = ref(false)
 async function refreshAll() {

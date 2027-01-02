@@ -13,6 +13,8 @@ export interface Portfolio {
   updatedAt: string
   athValue?: number | null
   athDate?: string | null
+  /** Number of shares in the club on 31 December, by year */
+  shareCounts?: Record<string, number> | null
 }
 
 export interface Transaction {
@@ -84,6 +86,8 @@ export interface CreatePortfolioData {
   isDefault?: boolean
   athValue?: number | null
   athDate?: string | null
+  /** Number of shares in the club on 31 December, by year */
+  shareCounts?: Record<string, number> | null
 }
 
 export const usePortfolioStore = defineStore('portfolio', {

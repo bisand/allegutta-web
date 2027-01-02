@@ -1,5 +1,5 @@
 <template>
-  <header ref="headerRef" class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 relative z-50">
+  <header ref="headerRef" class="print:hidden bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 relative z-50">
     <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex justify-between items-center h-16">
         <!-- Logo -->

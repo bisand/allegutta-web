@@ -54,4 +54,7 @@ export function dayLabel(holdings: { regularMarketTime?: string | Date | null }[
   return holdings.some(h => h.regularMarketTime && day(new Date(h.regularMarketTime)) === day(now)) ? 'today' : 'lastTradingDay'
 }
 
+/** Last year in Oslo time */
+export const lastFinishedYear = (now = new Date()) => Number(now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' }).slice(0, 4)) - 1
+
 export type PortfolioSummary = ReturnType<typeof summarizePortfolio>

@@ -2,7 +2,7 @@
   <div>
     <NuxtRouteAnnouncer />
     <AppHeader />
-    <main class="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <main class="min-h-screen print:min-h-0 print:bg-white bg-gray-50 dark:bg-gray-900">
       <NuxtPage />
     </main>
     <AppFooter />
