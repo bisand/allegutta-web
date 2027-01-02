@@ -291,10 +291,6 @@ export const usePortfolioStore = defineStore('portfolio', {
       } finally {
         this.loading = false
       }
-    },
-
-    clearError(): void {
-      this.error = null
     }
   }
 })

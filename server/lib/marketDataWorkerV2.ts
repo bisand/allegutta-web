@@ -1,9 +1,8 @@
 import { sql } from 'drizzle-orm'
 import db from './db'
-import { fetchWithRetry } from '~~/server/utils/fetchWithRetry'
+import { fetchWithRetry } from '../utils/fetchWithRetry'
 import { savePriceHistory } from './priceHistory'
 import { INDEX } from './returns'
-import { isOvernightResetPeriod, getMarketStateDescription } from './marketSchedule'
 
 interface CacheData {
     cookie: string
@@ -44,10 +43,14 @@ interface YahooQuoteResponse {
     }
 }
 
+export const isNightInOslo = (now = new Date()) => Number(now.toLocaleString('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit' })) < 9
+
 export class MarketDataWorkerV2 {
     private isRunning = false
     private historySavedOn = ''
     private intervalId?: NodeJS.Timeout
+    private updatedAt?: Date
+    private failingSince?: Date
     private cached: CacheData = { cookie: '', crumb: '', ts: 0 }
 
 
@@ -71,7 +74,7 @@ export class MarketDataWorkerV2 {
                 headers
             })
             const setCookie = r1.headers.get('set-cookie')
-            const cookie = setCookie ? setCookie.split(',')[0] : ''
+            const cookie = setCookie?.split(',')[0] ?? ''
 
             // Step 2: Get crumb
             const r2 = await fetchWithRetry('https://query2.finance.yahoo.com/v1/test/getcrumb', {
@@ -189,8 +192,7 @@ export class MarketDataWorkerV2 {
         const allQuotes: QuoteResult[] = []
 
         console.log(`Starting batch processing loop for ${batches.length} batches...`)
-        for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
-            const batch = batches[batchIndex]
+        for (const [batchIndex, batch] of batches.entries()) {
             const yahooSymbols = batch.map(r => r.symbolYahoo)
 
             try {
@@ -269,14 +271,7 @@ export class MarketDataWorkerV2 {
 
         try {
             // Nothing is traded at night, so keep the last trading day's prices and changes
-            const isOvernightReset = await isOvernightResetPeriod()
-            const marketStateDesc = await getMarketStateDescription()
-
-            console.log(`Market state: ${marketStateDesc}`)
-
-            if (isOvernightReset) {
-                return
-            }
+            if (isNightInOslo()) return
 
             // First ensure all ISINs have market data records
             await this.ensureMarketDataRecords()
@@ -304,6 +299,7 @@ export class MarketDataWorkerV2 {
 
             if (quotes.length === 0) {
                 console.log('No quotes received from Yahoo Finance')
+                this.failingSince ??= new Date()
                 return
             }
 
@@ -359,6 +355,8 @@ export class MarketDataWorkerV2 {
             }
 
             console.log(`Market data update completed. Updated ${updatedCount} records.`)
+            this.updatedAt = new Date()
+            this.failingSince = undefined
 
             // Once a day is enough: closing prices don't change afterwards. If it fails, the next update tries again.
             const today = new Date().toDateString()
@@ -371,6 +369,7 @@ export class MarketDataWorkerV2 {
             }
         } catch (error) {
             console.error('Error during market data update:', error)
+            this.failingSince ??= new Date()
             throw error
         }
     }
@@ -384,13 +383,10 @@ export class MarketDataWorkerV2 {
         this.isRunning = true
         console.log(`Starting periodic market data updates every ${intervalMinutes} minutes`)
 
-        // Run immediately
-        this.updateAllMarketData()
-
-        // Then run on interval
-        this.intervalId = setInterval(() => {
-            this.updateAllMarketData()
-        }, intervalMinutes * 60 * 1000)
+        // Run immediately, then on interval. A failed update is logged, and the next one tries again.
+        const update = () => { this.updateAllMarketData().catch(() => {}) }
+        update()
+        this.intervalId = setInterval(update, intervalMinutes * 60 * 1000)
     }
 
     stopPeriodicUpdates(): void {
@@ -402,12 +398,12 @@ export class MarketDataWorkerV2 {
         console.log('Stopped periodic market data updates')
     }
 
-    isWorkerRunning(): boolean {
-        return this.isRunning
-    }
-
-    invalidateCache(): void {
-        this.cached = { cookie: '', crumb: '', ts: 0 }
-        console.log('Market data cache invalidated')
+    /** The times are from this run of the server, so updatedAt is missing until the first update after a restart */
+    getStatus() {
+        return {
+            status: !this.isRunning ? 'stopped' : this.failingSince ? 'failing' : 'active',
+            updatedAt: this.updatedAt,
+            failingSince: this.failingSince
+        }
     }
 }

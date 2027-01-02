@@ -28,7 +28,7 @@ interface TransactionData {
   saldo?: number | null
 }
 
-function mapTransactionType(norwegianType: string): string | null {
+function mapTransactionType(norwegianType = ''): string | null {
   const typeMap: { [key: string]: string } = {
     'KJØPT': 'BUY',
     'SALG': 'SELL',
@@ -61,17 +61,16 @@ function mapTransactionType(norwegianType: string): string | null {
   return typeMap[norwegianType] || null
 }
 
-function parseNorwegianDate(dateStr: string): Date {
+function parseNorwegianDate(dateStr = ''): Date {
   // Format: YYYY-MM-DD
-  const parts = dateStr.split('-')
-  if (parts.length === 3) {
-    return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]))
+  const [year, month, day, ...rest] = dateStr.split('-')
+  if (year && month && day && !rest.length) {
+    return new Date(parseInt(year), parseInt(month) - 1, parseInt(day))
   }
   throw new Error(`Invalid date format: ${dateStr}`)
 }
 
-function parseNorwegianNumber(numberStr: string): number {
-  if (!numberStr || numberStr.trim() === '') return 0
+function parseNorwegianNumber(numberStr = ''): number {
   // Remove any whitespace and handle Norwegian decimal format
   return parseFloat(numberStr.replace(/\s/g, '').replace(',', '.')) || 0
 }
@@ -159,12 +158,12 @@ export default defineEventHandler(async (event) => {
         // Create object from headers and values
         const csvRow: CSVRow = {}
         headers.forEach((header, index) => {
-          csvRow[header] = values[index]
+          csvRow[header] = values[index] ?? ''
         })
 
         // Parse date and ID for proper sorting
         const date = parseNorwegianDate(csvRow.Bokføringsdag)
-        const id = parseInt(csvRow.Id) || 0  // Use Id field for correct chronological order
+        const id = parseInt(csvRow.Id ?? '') || 0  // Use Id field for correct chronological order
         parsedTransactions.push({
           csvRow,
           date,

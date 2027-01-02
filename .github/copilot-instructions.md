@@ -58,7 +58,7 @@ pnpm run docker:build         # Build Docker image
 curl -s -X POST http://localhost:3000/api/portfolios/{PORTFOLIO_ID}/recalculate-holdings | jq '.holdings[] | select(.symbol == "{SYMBOL}")' # Recalculate all holdings and display a symbol
 
 # Market data
-curl -X POST localhost:3000/api/market-data/update    # Manual price update
+curl -X POST localhost:3000/api/market-data/trigger-update    # Manual price update
 ```
 
 ## Development Workflows

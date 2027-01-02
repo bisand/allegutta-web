@@ -1,6 +1,4 @@
-import { MarketDataWorkerV2 } from '../lib/marketDataWorkerV2'
-
-let globalWorker: MarketDataWorkerV2 | null = null
+import { getMarketDataWorker } from '../lib/globalMarketDataWorker'
 
 export default defineNitroPlugin(async (nitroApp) => {
   const config = useRuntimeConfig()
@@ -14,8 +12,6 @@ export default defineNitroPlugin(async (nitroApp) => {
     console.log('Starting Yahoo Finance market data background worker...')
 
     try {
-      globalWorker = new MarketDataWorkerV2()
-
       // Enforce minimum interval of 15 seconds (0.25 minutes) to prevent API abuse
       const MIN_INTERVAL_MINUTES = 0.25 // 15 seconds
       const updateIntervalMinutes = Math.max(updateInterval, MIN_INTERVAL_MINUTES)
@@ -26,7 +22,7 @@ export default defineNitroPlugin(async (nitroApp) => {
       }
 
       // Start the worker with validated update interval
-      globalWorker.startPeriodicUpdates(updateIntervalMinutes)
+      getMarketDataWorker().startPeriodicUpdates(updateIntervalMinutes)
 
       console.log(`Market data worker started - will update market data every ${updateIntervalMinutes} minute(s) using Yahoo Finance`)
     } catch (error) {
@@ -39,9 +35,6 @@ export default defineNitroPlugin(async (nitroApp) => {
   // Graceful shutdown
   nitroApp.hooks.hook('close', () => {
     console.log('Shutting down market data worker...')
-    if (globalWorker) {
-      globalWorker.stopPeriodicUpdates()
-      globalWorker = null
-    }
+    getMarketDataWorker().stopPeriodicUpdates()
   })
 })
